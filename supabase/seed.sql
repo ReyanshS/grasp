@@ -1,0 +1,1 @@
+-- Seed data (prompts, topics, scenes) comes in a later step from /data/scenes.json.

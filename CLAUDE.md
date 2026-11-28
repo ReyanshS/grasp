@@ -142,3 +142,4 @@ Friends (requests, add by username) · Profile · Sign up / log in / onboarding.
 - Ask before adding any dependency not listed in Stack.
 - Keep code organized: `/app` (routes), `/components`, `/hooks`, `/lib` (supabase clients, upload queue), `/styles`.
 - When you finish a screen, compare it to DESIGN.md and the references and list anything that doesn't match.
+- After each step works and I approve it, commit with a clear message and push to origin main. Never force-push.
