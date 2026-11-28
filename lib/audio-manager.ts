@@ -15,6 +15,8 @@ const IDLE: PlaybackState = { ownerId: null, playing: false, currentMs: 0, faile
 
 let audio: HTMLAudioElement | null = null;
 let state: PlaybackState = IDLE;
+/** The src the current owner started, so a late error from an earlier clip is ignored. */
+let currentSrc = "";
 const listeners = new Set<() => void>();
 
 function setState(next: Partial<PlaybackState>) {
@@ -26,11 +28,25 @@ function element(): HTMLAudioElement {
   if (audio) return audio;
   audio = new Audio();
   audio.preload = "auto";
-  audio.addEventListener("playing", () => setState({ playing: true }));
+  // If it's audibly playing, it didn't fail (iOS can report a harmless error first).
+  audio.addEventListener("playing", () => setState({ playing: true, failedId: null }));
   audio.addEventListener("pause", () => setState({ playing: false }));
   audio.addEventListener("ended", () => setState({ playing: false, currentMs: 0 }));
-  audio.addEventListener("timeupdate", () => setState({ currentMs: (audio?.currentTime ?? 0) * 1000 }));
-  audio.addEventListener("error", () => setState({ playing: false, failedId: state.ownerId }));
+  audio.addEventListener("timeupdate", () => {
+    const playingNow = audio !== null && !audio.paused;
+    setState({
+      currentMs: (audio?.currentTime ?? 0) * 1000,
+      ...(playingNow && state.failedId === state.ownerId ? { failedId: null } : {}),
+    });
+  });
+  audio.addEventListener("error", () => {
+    const el = audio;
+    if (!el || el.src !== currentSrc) return; // from an earlier clip
+    const code = el.error?.code;
+    // Only network (2), decode (3) and unsupported source (4) are real failures; 1 = aborted.
+    if (code !== MediaError.MEDIA_ERR_NETWORK && code !== MediaError.MEDIA_ERR_DECODE && code !== MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED) return;
+    setState({ playing: false, failedId: state.ownerId });
+  });
   return audio;
 }
 
@@ -51,14 +67,21 @@ export function getServerPlayback(): PlaybackState {
 export function togglePlayback(ownerId: string, src: string) {
   const el = element();
   if (state.ownerId === ownerId && el.src) {
-    if (el.paused) void el.play().catch(() => setState({ failedId: ownerId }));
+    if (el.paused) void el.play().catch((error: unknown) => onPlayRejected(ownerId, error));
     else el.pause();
     return;
   }
   el.pause();
   el.src = src;
+  currentSrc = el.src;
   setState({ ownerId, playing: false, currentMs: 0, failedId: null });
-  void el.play().catch(() => setState({ failedId: ownerId }));
+  void el.play().catch((error: unknown) => onPlayRejected(ownerId, error));
+}
+
+/** AbortError = the load was interrupted or restarted (common on iOS); playback still goes ahead. */
+function onPlayRejected(ownerId: string, error: unknown) {
+  if (error instanceof DOMException && error.name === "AbortError") return;
+  if (state.ownerId === ownerId) setState({ failedId: ownerId });
 }
 
 /** Stop whatever is playing (e.g. before recording). */
