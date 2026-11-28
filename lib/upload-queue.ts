@@ -24,6 +24,8 @@ export type QueuedRecording = {
   localDate: string;
   mimeType: string;
   durationMs: number;
+  /** Waveform thumbnail (0–100 bars). Missing on items queued before waveforms existed. */
+  peaks?: number[];
   blob: Blob;
   createdAt: number;
   attempts: number;
@@ -128,6 +130,7 @@ async function uploadRecording(supabase: SupabaseClient<Database>, item: QueuedR
     mime_type: item.mimeType,
     duration_ms: Math.max(1, Math.round(item.durationMs)),
     local_date: item.localDate,
+    peaks: item.peaks?.length ? item.peaks : null,
   });
   // 23505 = this row already exists from an earlier attempt.
   if (insert.error && insert.error.code !== "23505") throw new Error(insert.error.message);

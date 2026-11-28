@@ -99,14 +99,14 @@ isOneToOne: false
                   ]
                 },"recordings": {
                   Row: {
-                    "created_at": string,"duration_ms": number,"id": string,"local_date": string,"mime_type": string,"prompt_id": number,"storage_path": string,"user_id": string
+                    "created_at": string,"duration_ms": number,"id": string,"local_date": string,"mime_type": string,"peaks": (number)[] | null,"prompt_id": number,"storage_path": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"duration_ms": number,"id"?: string,"local_date": string,"mime_type": string,"prompt_id": number,"storage_path": string,"user_id"?: string
+                    "created_at"?: string,"duration_ms": number,"id"?: string,"local_date": string,"mime_type": string,"peaks"?: (number)[] | null,"prompt_id": number,"storage_path": string,"user_id"?: string
                   }
                   Update: {
-                    "created_at"?: string,"duration_ms"?: number,"id"?: string,"local_date"?: string,"mime_type"?: string,"prompt_id"?: number,"storage_path"?: string,"user_id"?: string
+                    "created_at"?: string,"duration_ms"?: number,"id"?: string,"local_date"?: string,"mime_type"?: string,"peaks"?: (number)[] | null,"prompt_id"?: number,"storage_path"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -125,14 +125,14 @@ isOneToOne: false
                   ]
                 },"roleplay_turns": {
                   Row: {
-                    "created_at": string,"duration_ms": number,"id": string,"mime_type": string,"roleplay_id": string,"speaker_id": string,"storage_path": string,"turn_index": number
+                    "created_at": string,"duration_ms": number,"id": string,"local_date": string,"mime_type": string,"peaks": (number)[] | null,"roleplay_id": string,"speaker_id": string,"storage_path": string,"turn_index": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"duration_ms": number,"id"?: string,"mime_type": string,"roleplay_id": string,"speaker_id"?: string,"storage_path": string,"turn_index": number
+                    "created_at"?: string,"duration_ms": number,"id"?: string,"local_date": string,"mime_type": string,"peaks"?: (number)[] | null,"roleplay_id": string,"speaker_id"?: string,"storage_path": string,"turn_index": number
                   }
                   Update: {
-                    "created_at"?: string,"duration_ms"?: number,"id"?: string,"mime_type"?: string,"roleplay_id"?: string,"speaker_id"?: string,"storage_path"?: string,"turn_index"?: number
+                    "created_at"?: string,"duration_ms"?: number,"id"?: string,"local_date"?: string,"mime_type"?: string,"peaks"?: (number)[] | null,"roleplay_id"?: string,"speaker_id"?: string,"storage_path"?: string,"turn_index"?: number
                   }
                   Relationships: [
                     {
@@ -260,6 +260,16 @@ isOneToOne: false
                            },
 "is_roleplay_participant":
 { Args: { "roleplay_id": string }; Returns: boolean
+                           },
+"my_stats":
+{ Args: { "p_local_date": string }; Returns: {
+              "active_today": boolean,"best_streak": number,"days": number,"total_ms": number,"week": (string)[]
+            }[]
+                           },
+"my_streak":
+{ Args: { "p_local_date": string }; Returns: {
+              "active_today": boolean,"days": number
+            }[]
                            },
 "prompt_at":
 { Args: { "p_local_date": string,"p_position": number }; Returns: {

@@ -7,6 +7,7 @@ import type { SavedRecording } from "@/lib/recordings";
 import { formatDuration, formatLocalDate } from "@/lib/format";
 import { stopPlayback } from "@/lib/audio-manager";
 import { AudioPlayer } from "@/components/audio/AudioPlayer";
+import { Waveform } from "@/components/audio/Waveform";
 import { EmptyState } from "@/components/EmptyState";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 
@@ -45,10 +46,22 @@ export function RecordingGrid({ recordings }: { recordings: readonly SavedRecord
               className="relative flex aspect-square w-full items-center justify-center rounded-sm bg-surface-soft active:bg-surface-strong"
             >
               <span className="absolute top-sm left-sm text-caption-sm text-ink">{formatLocalDate(rec.localDate)}</span>
-              <Play aria-hidden size={22} strokeWidth={1.75} className="text-muted" />
+              {rec.peaks ? (
+                <Waveform peaks={rec.peaks} bars={16} className="h-[40px] text-muted" />
+              ) : (
+                <Play aria-hidden size={22} strokeWidth={1.75} className="text-muted" />
+              )}
               <span className="absolute bottom-sm left-sm text-caption-sm text-muted tabular-nums">
                 {formatDuration(rec.durationMs)}
               </span>
+              {rec.peaks && (
+                <Play
+                  aria-hidden
+                  size={14}
+                  strokeWidth={1.75}
+                  className="absolute right-sm bottom-sm fill-current text-muted"
+                />
+              )}
             </button>
           </li>
         ))}

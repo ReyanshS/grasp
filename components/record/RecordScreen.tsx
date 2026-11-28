@@ -79,6 +79,7 @@ export function RecordScreen({ userId, prompt }: RecordScreenProps) {
         localDate: localDateString(),
         mimeType: result.mimeType,
         durationMs: result.durationMs,
+        peaks: result.peaks,
         blob: result.blob,
       });
     } catch {

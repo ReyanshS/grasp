@@ -34,7 +34,25 @@ export type RecordingResult = {
   url: string;
   /** Recorder event order, e.g. "stop data:48211" (for debugging Safari). */
   events: string;
+  /** Waveform thumbnail: PEAK_BARS bar heights, 0–100, loudest bar = 100. Empty if no levels were measured. */
+  peaks: number[];
 };
+
+export const PEAK_BARS = 48;
+
+/** Every level sample from a take (0–1, one per tick) -> PEAK_BARS bars scaled so the loudest is 100. */
+export function toPeaks(samples: readonly number[], bars = PEAK_BARS): number[] {
+  if (samples.length === 0) return [];
+  const count = Math.min(bars, samples.length);
+  const raw = Array.from({ length: count }, (_, i) => {
+    const from = Math.floor((i * samples.length) / count);
+    const to = Math.max(from + 1, Math.floor(((i + 1) * samples.length) / count));
+    return Math.max(...samples.slice(from, to));
+  });
+  const loudest = Math.max(...raw);
+  if (loudest <= 0) return raw.map(() => 0);
+  return raw.map((v) => Math.round((v / loudest) * 100));
+}
 
 export const LEVEL_BARS = 32;
 const TICK_MS = 50;
@@ -98,6 +116,8 @@ export function useRecorder({ maxMs }: UseRecorderOptions) {
   const tickRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const startedAtRef = useRef(0);
   const elapsedRef = useRef(0);
+  /** Every level sample of the current take, for the waveform thumbnail. */
+  const takeLevelsRef = useRef<number[]>([]);
   const resultUrlRef = useRef<string | null>(null);
 
   // Track the browser's permission state where the Permissions API supports "microphone".
@@ -236,6 +256,7 @@ export function useRecorder({ maxMs }: UseRecorderOptions) {
           durationMs: Math.min(elapsedRef.current, maxMs),
           url,
           events: eventsRef.current.join(" "),
+          peaks: toPeaks(takeLevelsRef.current),
         });
         setStatus("recorded");
       };
@@ -265,6 +286,7 @@ export function useRecorder({ maxMs }: UseRecorderOptions) {
       recorder.start();
       startedAtRef.current = performance.now();
       elapsedRef.current = 0;
+      takeLevelsRef.current = [];
       setElapsedMs(0);
       setStatus("recording");
 
@@ -282,6 +304,7 @@ export function useRecorder({ maxMs }: UseRecorderOptions) {
           const rms = Math.sqrt(sum / samples.length);
           // Speech RMS is roughly 0.01–0.3; scale so normal talking fills most of the meter.
           const level = Math.min(1, rms * 4);
+          takeLevelsRef.current.push(level);
           setLevels((prev) => [...prev.slice(1), level]);
         }
 

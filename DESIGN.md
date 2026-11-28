@@ -719,7 +719,7 @@ After stopping, the same screen shows an inline player plus `button-secondary` "
 
 **`stat-group`**: Profile stats in a 3-column row with a number in `display-sm` over a muted caption-sm label: Streak, Recordings, Friends.
 
-**`recording-grid-tile`**: a square surface-soft tile with the date (caption-sm) in the top-left, the duration bottom-left, and a `Play` glyph centered in muted. Tapping it opens a bottom sheet with the prompt and player.
+**`recording-grid-tile`**: a square surface-soft tile with the date (caption-sm) in the top-left, the duration bottom-left, and a static waveform thumbnail centered in muted (16 bars, 3px wide, 2px gaps, fully rounded, 40px tall, 3px minimum) with a small filled `Play` glyph bottom-right. Clips saved before waveforms existed show a centered `Play` glyph instead. Tapping it opens a bottom sheet with the prompt and player.
 
 ### Forms
 
@@ -762,7 +762,7 @@ After stopping, the same screen shows an inline player plus `button-secondary` "
 
 ## Known Gaps
 
-- **Waveform rendering:** bubbles and players show either a static waveform or a plain progress bar. Computing real waveforms from stored audio is not specified for the MVP. Default to a progress bar until it's decided.
+- **Waveform rendering:** decided: the bar heights are measured on the phone while recording (from the level meter's samples, 48 values from 0 to 100, loudest = 100) and stored with the clip (`peaks`). Only recording grid tiles show the waveform; players and bubbles keep the plain progress bar.
 - **Avatar photos need back-end support:** this spec assumes a private `avatars` bucket at `avatars/{user_id}/{file}`, readable only by the owner and accepted friends, and an `avatar_path` column on `profiles`. Neither is in CLAUDE.md's data model yet. Photo moderation (blocking inappropriate images) is not specified.
 - **Ember dark-mode contrast:** Ember text on the dark canvas is 4.1:1, below the 4.5:1 needed for small text. This spec works around it with size rules (see Colors), and every new Ember-text use should be checked against them.
 - **Landscape orientation:** not designed. Content should still be usable but is not optimized.

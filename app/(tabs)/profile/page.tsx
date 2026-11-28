@@ -10,8 +10,7 @@ import { LevelBadge } from "@/components/ui/LevelBadge";
 import { RetryButton } from "@/components/ui/RetryButton";
 import { ProfileSettings } from "@/components/profile/ProfileSettings";
 import { RecordingGrid } from "@/components/profile/RecordingGrid";
-import { StatGroup } from "@/components/profile/StatGroup";
-import { StreakDisplay } from "@/components/profile/StreakDisplay";
+import { ProfileStats } from "@/components/profile/ProfileStats";
 
 export const metadata: Metadata = { title: "Profile · Grasp" };
 
@@ -25,36 +24,34 @@ export default async function ProfilePage() {
     supabase.from("friendships").select("id", { count: "exact", head: true }).eq("status", "accepted"),
   ]);
 
-  const loadFailed = recordings.error || Boolean(friends.error);
-  // Streak calculation arrives with the streaks feature.
-  const streak = { days: 0, activeToday: false };
+  const loadFailed = recordings.error;
+  const friendCount = friends.count ?? 0;
 
   return (
     <>
       <TopBar title={profile.display_name} titleOnScroll right={<ProfileSettings />} />
 
-      <section className="flex flex-col items-center px-base pt-sm text-center">
+      <section className="flex items-center gap-base px-base pt-sm">
         <Avatar name={profile.display_name} size="xl" />
-        <h1 className="mt-md text-display-lg text-ink">{profile.display_name}</h1>
-        <div className="mt-xs flex items-center gap-sm">
-          <p className="text-body-sm text-muted">@{profile.username}</p>
-          <LevelBadge level={profile.level} />
+        <div className="min-w-0">
+          <h1 className="truncate text-display-lg text-ink">{profile.display_name}</h1>
+          <div className="mt-xxs flex items-center gap-sm">
+            <p className="truncate text-body-sm text-muted">@{profile.username}</p>
+            <LevelBadge level={profile.level} />
+          </div>
+          {!friends.error && (
+            <Link
+              href="/friends"
+              className="-ml-xs mt-xxs inline-flex min-h-touch-min items-center px-xs text-body-sm text-ink"
+            >
+              <span className="tabular-nums">{friendCount}</span>&nbsp;
+              <span className="text-muted">{friendCount === 1 ? "friend" : "friends"}</span>
+            </Link>
+          )}
         </div>
       </section>
 
-      <div className="mt-lg px-base">
-        <StatGroup
-          stats={[
-            { label: "Streak", value: streak.days },
-            { label: "Recordings", value: recordings.total },
-            { label: "Friends", value: friends.count ?? 0 },
-          ]}
-        />
-      </div>
-
-      <div className="mt-lg px-base">
-        <StreakDisplay days={streak.days} activeToday={streak.activeToday} />
-      </div>
+      <ProfileStats recordings={recordings.total} />
 
       <section className="mt-lg px-base" aria-labelledby="recordings-heading">
         <div className="mb-sm flex items-center justify-between">

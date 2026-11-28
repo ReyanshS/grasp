@@ -4,6 +4,17 @@ export function formatDuration(ms: number): string {
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
 }
 
+/** Total time spoken: 45_000 -> "45 s", 720_000 -> "12 min", 3_900_000 -> "1 h 5 min". */
+export function formatSpokenTime(ms: number): string {
+  const seconds = Math.max(0, Math.round(ms / 1000));
+  if (seconds < 60) return `${seconds} s`;
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 60) return `${minutes} min`;
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  return rest ? `${hours} h ${rest} min` : `${hours} h`;
+}
+
 /** The student's own calendar date, "YYYY-MM-DD", in their time zone. */
 export function localDateString(date = new Date()): string {
   const y = date.getFullYear();
