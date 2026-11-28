@@ -1,6 +1,10 @@
 import { TabBar } from "@/components/TabBar";
+import { requireProfile } from "@/lib/auth";
 
-export default function TabsLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default async function TabsLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  // Signed in and onboarded, or redirected to /login or /onboarding.
+  await requireProfile();
+
   return (
     <>
       <main className="flex flex-1 flex-col pb-tab-bar">{children}</main>

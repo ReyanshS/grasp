@@ -147,6 +147,14 @@
 
   --animate-*: initial;
   --animate-skeleton: skeleton-pulse 1.2s ease-in-out infinite;
+  /* Only for the 20px Loader2 inside a submitting button. */
+  --animate-spin: spin 1s linear infinite;
+
+  @keyframes spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
 
   @keyframes skeleton-pulse {
     0%,
@@ -225,6 +233,86 @@
   button {
     cursor: pointer;
   }
+}
+
+/* ---------- Bottom sheet (the only overlay pattern) ---------- */
+@layer components {
+  .sheet {
+    position: fixed;
+    inset: auto 0 0 0;
+    margin: 0 auto;
+    width: 100%;
+    max-width: var(--spacing-app);
+    max-height: 90dvh;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    background: var(--color-surface-raised);
+    color: var(--color-ink);
+    box-shadow: var(--shadow-float);
+    transform: translateY(100%);
+    transition:
+      transform var(--duration-sheet) var(--ease-in),
+      overlay var(--duration-sheet) allow-discrete,
+      display var(--duration-sheet) allow-discrete;
+  }
+  .sheet[open] {
+    transform: translateY(0);
+    transition-timing-function: var(--ease-out);
+  }
+  @starting-style {
+    .sheet[open] {
+      transform: translateY(100%);
+    }
+  }
+  /* Scrim: {colors.scrim} (#000 in both themes) at 50%. ::backdrop can't read :root variables everywhere. */
+  .sheet::backdrop {
+    background-color: rgb(0 0 0 / 0);
+    transition:
+      background-color var(--duration-sheet) var(--ease-out),
+      overlay var(--duration-sheet) allow-discrete,
+      display var(--duration-sheet) allow-discrete;
+  }
+  .sheet[open]::backdrop {
+    background-color: rgb(0 0 0 / 0.5);
+  }
+  @starting-style {
+    .sheet[open]::backdrop {
+      background-color: rgb(0 0 0 / 0);
+    }
+  }
+  /* Shadows don't read on dark: lifted surface plus a hairline top edge instead. */
+  @media (prefers-color-scheme: dark) {
+    .sheet {
+      box-shadow: none;
+      border-top: 1px solid var(--color-hairline);
+    }
+  }
+  /* Reduced motion: no slide, just a 120ms fade. */
+  @media (prefers-reduced-motion: reduce) {
+    .sheet,
+    .sheet[open] {
+      transform: none;
+      opacity: 0;
+      transition:
+        opacity var(--duration-fast) linear,
+        overlay var(--duration-fast) allow-discrete,
+        display var(--duration-fast) allow-discrete;
+    }
+    .sheet[open] {
+      opacity: 1;
+    }
+    @starting-style {
+      .sheet[open] {
+        opacity: 0;
+      }
+    }
+  }
+}
+
+/* The page behind an open sheet doesn't scroll. */
+html:has(dialog[open]) {
+  overflow: hidden;
 }
 
 /* Horizontal scrollers (friends row, topic chips) hide their scrollbar. */

@@ -1,8 +1,22 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import type { Database } from "@/lib/database.types";
 import { getSupabaseEnv, type SupabaseEnv } from "@/lib/env";
 
-/** Refreshes the Supabase auth session cookies on every matched request. */
+/** Pages a logged-out visitor may open. */
+const PUBLIC_PATHS = ["/login", "/signup", "/auth/"];
+/** Pages a logged-in student shouldn't see. */
+const LOGGED_OUT_ONLY = ["/login", "/signup"];
+
+function matches(pathname: string, paths: string[]): boolean {
+  return paths.some((p) => (p.endsWith("/") ? pathname.startsWith(p) : pathname === p));
+}
+
+/**
+ * Refreshes the Supabase auth session cookies on every matched request,
+ * then sends logged-out visitors to /login and logged-in students away from it.
+ * Whether onboarding is done is checked in the tab layout, not here (it needs a DB read).
+ */
 export async function updateSession(request: NextRequest): Promise<NextResponse> {
   let response = NextResponse.next({ request });
 
@@ -15,7 +29,7 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
     return response;
   }
 
-  const supabase = createServerClient(env.url, env.publishableKey, {
+  const supabase = createServerClient<Database>(env.url, env.publishableKey, {
     cookies: {
       getAll() {
         return request.cookies.getAll();
@@ -31,7 +45,25 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
 
   // Do not run code between createServerClient and getClaims: it validates
   // the JWT and refreshes the session if needed.
-  await supabase.auth.getClaims();
+  const { data } = await supabase.auth.getClaims();
+  const signedIn = Boolean(data?.claims?.sub);
+  const { pathname } = request.nextUrl;
+
+  const redirectTo = !signedIn && !matches(pathname, PUBLIC_PATHS)
+    ? "/login"
+    : signedIn && matches(pathname, LOGGED_OUT_ONLY)
+      ? "/"
+      : null;
+
+  if (redirectTo) {
+    const url = request.nextUrl.clone();
+    url.pathname = redirectTo;
+    url.search = "";
+    const redirect = NextResponse.redirect(url);
+    // Keep any refreshed session cookies on the redirect.
+    response.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie));
+    return redirect;
+  }
 
   return response;
 }
