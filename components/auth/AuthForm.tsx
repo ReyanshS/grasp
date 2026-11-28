@@ -36,9 +36,11 @@ type AuthFormProps = {
   mode: Mode;
   /** Shown when an email link didn't work. */
   notice?: string;
+  /** Where to go after logging in (set by the proxy redirect). */
+  next?: string;
 };
 
-export function AuthForm({ mode, notice }: AuthFormProps) {
+export function AuthForm({ mode, notice, next }: AuthFormProps) {
   const [state, formAction, pending] = useActionState<AuthFormState, FormData>(
     mode === "login" ? logIn : signUp,
     {},
@@ -59,6 +61,7 @@ export function AuthForm({ mode, notice }: AuthFormProps) {
 
   return (
     <form action={formAction} noValidate className="flex flex-1 flex-col px-base pt-xxl">
+      {next && <input type="hidden" name="next" value={next} />}
       <h1 className="text-display-xl text-ink">{copy.title}</h1>
       <p className="mt-xs text-body-md text-body">{copy.body}</p>
 

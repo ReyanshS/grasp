@@ -63,6 +63,26 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"prompt_rerolls": {
+                  Row: {
+                    "count": number,"local_date": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "count"?: number,"local_date": string,"user_id"?: string
+                  }
+                  Update: {
+                    "count"?: number,"local_date"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "prompt_rerolls_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"prompts": {
                   Row: {
                     "id": number,"level": Database["public"]['Enums']["english_level"],"text": string,"topic": string
@@ -210,6 +230,14 @@ isOneToOne: false
             "are_friends":
 { Args: { "a": string,"b": string }; Returns: boolean
                            },
+"assert_plausible_local_date":
+{ Args: { "p_local_date": string }; Returns: undefined
+                           },
+"daily_prompt":
+{ Args: { "p_local_date": string }; Returns: {
+              "id": number,"level": Database["public"]['Enums']["english_level"],"rerolls_left": number,"text": string,"topic": string
+            }[]
+                           },
 "end_roleplay":
 { Args: { "roleplay_id": string }; Returns: {
               "created_at": string,
@@ -232,6 +260,24 @@ isOneToOne: false
                            },
 "is_roleplay_participant":
 { Args: { "roleplay_id": string }; Returns: boolean
+                           },
+"prompt_at":
+{ Args: { "p_local_date": string,"p_position": number }; Returns: {
+              "id": number,
+"level": Database["public"]['Enums']["english_level"],
+"text": string,
+"topic": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "prompts"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"reroll_prompt":
+{ Args: { "p_local_date": string }; Returns: {
+              "id": number,"level": Database["public"]['Enums']["english_level"],"rerolls_left": number,"text": string,"topic": string
+            }[]
                            },
 "respond_to_friend_request":
 { Args: { "accept": boolean,"request_id": string }; Returns: {

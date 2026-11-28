@@ -30,3 +30,6 @@ supabase/.temp
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+
+# local HTTPS dev certificates
+/certificates

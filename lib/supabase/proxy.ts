@@ -59,6 +59,8 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
     const url = request.nextUrl.clone();
     url.pathname = redirectTo;
     url.search = "";
+    // Remember where a logged-out student was going, so log in can send them back there.
+    if (redirectTo === "/login" && pathname !== "/") url.searchParams.set("next", pathname);
     const redirect = NextResponse.redirect(url);
     // Keep any refreshed session cookies on the redirect.
     response.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie));

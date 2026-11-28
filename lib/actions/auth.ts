@@ -55,6 +55,12 @@ function authErrorMessage(error: AuthError): string {
   }
 }
 
+/** Only same-site paths like "/profile" — never "//evil.com" or a full URL. */
+function safeNextPath(raw: FormDataEntryValue | null): string {
+  const next = typeof raw === "string" ? raw : "";
+  return next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/\\") ? next : "/";
+}
+
 function readCredentials(formData: FormData) {
   const email = String(formData.get("email") ?? "").trim();
   const password = String(formData.get("password") ?? "");
@@ -73,7 +79,7 @@ export async function logIn(_prev: AuthFormState, formData: FormData): Promise<A
   const { error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) return { error: authErrorMessage(error), email };
 
-  redirect("/");
+  redirect(safeNextPath(formData.get("next")));
 }
 
 export async function signUp(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {

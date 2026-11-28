@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { requireProfile } from "@/lib/auth";
+import { loadMyRecordings } from "@/lib/recordings";
 import { createClient } from "@/lib/supabase/server";
 import { TopBar } from "@/components/TopBar";
 import { Avatar } from "@/components/ui/Avatar";
@@ -19,15 +21,11 @@ export default async function ProfilePage() {
 
   // RLS limits both queries to the student's own rows.
   const [recordings, friends] = await Promise.all([
-    supabase
-      .from("recordings")
-      .select("id, local_date, duration_ms", { count: "exact" })
-      .order("created_at", { ascending: false })
-      .limit(60),
+    loadMyRecordings(supabase, 30),
     supabase.from("friendships").select("id", { count: "exact", head: true }).eq("status", "accepted"),
   ]);
 
-  const loadFailed = Boolean(recordings.error || friends.error);
+  const loadFailed = recordings.error || Boolean(friends.error);
   // Streak calculation arrives with the streaks feature.
   const streak = { days: 0, activeToday: false };
 
@@ -48,7 +46,7 @@ export default async function ProfilePage() {
         <StatGroup
           stats={[
             { label: "Streak", value: streak.days },
-            { label: "Recordings", value: recordings.count ?? 0 },
+            { label: "Recordings", value: recordings.total },
             { label: "Friends", value: friends.count ?? 0 },
           ]}
         />
@@ -59,13 +57,20 @@ export default async function ProfilePage() {
       </div>
 
       <section className="mt-lg px-base" aria-labelledby="recordings-heading">
-        <h2 id="recordings-heading" className="mb-md text-micro-label uppercase text-muted">
-          Your recordings
-        </h2>
+        <div className="mb-sm flex items-center justify-between">
+          <h2 id="recordings-heading" className="text-micro-label uppercase text-muted">
+            Your recordings
+          </h2>
+          {recordings.total > 0 && (
+            <Link href="/history" className="-mr-sm flex min-h-touch-min items-center px-sm text-button-sm text-ink">
+              See all
+            </Link>
+          )}
+        </div>
         {loadFailed ? (
           <ErrorBanner action={<RetryButton />}>We couldn&apos;t load your recordings.</ErrorBanner>
         ) : (
-          <RecordingGrid recordings={recordings.data ?? []} />
+          <RecordingGrid recordings={recordings.recordings} />
         )}
       </section>
     </>
