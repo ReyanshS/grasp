@@ -44,7 +44,8 @@ export function RecordScreen({ userId, prompt }: RecordScreenProps) {
   // Only me by default, every time (most users are minors; sharing is a choice per recording).
   const [visibility, setVisibility] = useState<Visibility>(PRIVATE);
   const { groups } = useGroups();
-  const joinedGroups = groups?.filter((g) => g.isMember) ?? [];
+  // null while groups load (the picker shows placeholder chips).
+  const joinedGroups = groups?.filter((g) => g.isMember) ?? null;
 
   const { status, permission, result, elapsedMs } = recorder;
   const goHome = () => router.replace("/");
@@ -73,7 +74,7 @@ export function RecordScreen({ userId, prompt }: RecordScreenProps) {
         peaks: result.peaks,
         blob: result.blob,
         isPublic: visibility.isPublic,
-        groupIds: visibility.groupIds.filter((id) => joinedGroups.some((g) => g.id === id)),
+        groupIds: visibility.groupIds.filter((id) => joinedGroups?.some((g) => g.id === id)),
       });
     } catch {
       setSaving(false);

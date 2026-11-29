@@ -21,6 +21,7 @@ import { Avatar } from "@/components/ui/Avatar";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { Button } from "@/components/ui/Button";
 import { ErrorBanner } from "@/components/ui/ErrorBanner";
+import { Skeleton } from "@/components/ui/Skeleton";
 import { showToast } from "@/components/ui/Toast";
 
 type Sheet = "end" | "cancel" | "discard" | null;
@@ -42,7 +43,7 @@ export function TurnScreen({ initial }: { initial: RoleplayDetail }) {
   // Bubbles that arrive after the screen opened fade in and rise.
   const [firstIds] = useState(() => new Set(initial.turns.map((t) => t.id)));
   const endRef = useRef<HTMLDivElement>(null);
-  const bubbleCount = detail.turns.length + pending.length;
+  const bubbleCount = detail.turns.length + (pending?.length ?? 0);
   useEffect(() => {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     endRef.current?.scrollIntoView({ block: "end", behavior: reduce ? "auto" : "smooth" });
@@ -58,7 +59,8 @@ export function TurnScreen({ initial }: { initial: RoleplayDetail }) {
 
   const partner = firstName(detail.partner.displayName);
   const myTurn = detail.status === "active" && detail.currentTurnUser === detail.me.id;
-  const sendingTurn = pending.some((item) => !item.blocked);
+  // null = still checking this phone for a turn that's waiting to send.
+  const sendingTurn = pending === null ? null : pending.some((item) => !item.blocked);
 
   function leave() {
     if (hasTake.current) setSheet("discard");
@@ -132,7 +134,7 @@ export function TurnScreen({ initial }: { initial: RoleplayDetail }) {
           <ErrorBanner>We couldn&apos;t refresh this scene. New turns will show up when you&apos;re back online.</ErrorBanner>
         )}
 
-        {bubbleCount === 0 ? (
+        {bubbleCount === 0 && pending === null ? null : bubbleCount === 0 ? (
           <p className="py-lg text-center text-body-sm text-muted">
             {detail.status === "invited"
               ? "The scene starts when the invite is accepted."
@@ -155,7 +157,7 @@ export function TurnScreen({ initial }: { initial: RoleplayDetail }) {
                 animate={!firstIds.has(turn.id)}
               />
             ))}
-            {pending.map((item) => (
+            {pending?.map((item) => (
               <PendingTurnBubble key={item.id} item={item} totalTurns={detail.totalTurns} partnerName={detail.partner.displayName} />
             ))}
           </ol>
@@ -197,6 +199,12 @@ export function TurnScreen({ initial }: { initial: RoleplayDetail }) {
             <Button variant="destructive" onClick={() => setSheet("cancel")}>
               Cancel invite
             </Button>
+          </div>
+        ) : myTurn && sendingTurn === null ? (
+          // Not known yet whether a turn is already waiting on this phone: no record button yet.
+          <div aria-busy="true" aria-label="Loading" className="flex min-h-touch-min items-center gap-sm">
+            <Skeleton className="size-avatar-sm rounded-full" />
+            <Skeleton className="h-[14px] w-[160px]" />
           </div>
         ) : myTurn && !sendingTurn ? (
           <RecordComposer detail={detail} onSent={setJustSent} onTakeChange={onTakeChange} />

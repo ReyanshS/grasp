@@ -26,13 +26,14 @@ export function ShareSettings({ recordingId, initial, hidden, onSaved }: ShareSe
   const choices = (groups ?? []).filter((g) => g.isMember || value.groupIds.includes(g.id));
 
   async function change(next: Visibility) {
+    if (!groups) return;
     const previous = value;
     setValue(next);
     setError(null);
     try {
       await setVisibility(createClient(), recordingId, next);
       // The database skips groups I'm no longer in, so report what it actually kept.
-      const kept = (groups ?? []).filter((g) => g.isMember && next.groupIds.includes(g.id));
+      const kept = groups.filter((g) => g.isMember && next.groupIds.includes(g.id));
       onSaved?.({ isPublic: next.isPublic, groupIds: kept.map((g) => g.id) }, kept.map((g) => g.name));
     } catch (e) {
       setValue(previous);
@@ -48,7 +49,13 @@ export function ShareSettings({ recordingId, initial, hidden, onSaved }: ShareSe
           Hidden after reports. Only you can hear it now.
         </p>
       )}
-      <VisibilityPicker idBase={`share-${recordingId}`} value={value} onChange={(next) => void change(next)} groups={choices} />
+      {/* Until groups load, a group this is shared with would look unshared, so wait. */}
+      <VisibilityPicker
+        idBase={`share-${recordingId}`}
+        value={value}
+        onChange={(next) => void change(next)}
+        groups={groups === null ? null : choices}
+      />
       {error && <ErrorBanner>{error}</ErrorBanner>}
     </div>
   );

@@ -7,12 +7,13 @@ import type { Group } from "@/lib/groups";
 import { readShareNoteSeen, rememberShareNoteSeen } from "@/lib/share-note";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { Button } from "@/components/ui/Button";
+import { Skeleton } from "@/components/ui/Skeleton";
 
 type VisibilityPickerProps = {
   value: Visibility;
   onChange: (value: Visibility) => void;
-  /** Groups I've joined (only these can be picked). */
-  groups: readonly Pick<Group, "id" | "name">[];
+  /** Groups I've joined (only these can be picked). null while they load: chips show as placeholders. */
+  groups: readonly Pick<Group, "id" | "name">[] | null;
   idBase: string;
 };
 
@@ -34,6 +35,15 @@ export function VisibilityPicker({ value, onChange, groups, idBase }: Visibility
       <p id={labelId} className="text-micro-label uppercase text-muted">
         Who can hear this
       </p>
+      {groups === null ? (
+        <div aria-busy="true" aria-label="Loading sharing options" className="mt-xs flex flex-wrap gap-x-sm">
+          {[96, 112, 104].map((width) => (
+            <span key={width} className="flex h-touch-min items-center">
+              <Skeleton className="h-[40px] rounded-full" style={{ width }} />
+            </span>
+          ))}
+        </div>
+      ) : (
       <div role="group" aria-labelledby={labelId} className="mt-xs flex flex-wrap gap-x-sm">
         <Chip icon={Lock} label="Only me" pressed={isPrivate(value)} onPress={() => onChange(PRIVATE)} />
         <Chip
@@ -60,6 +70,7 @@ export function VisibilityPicker({ value, onChange, groups, idBase }: Visibility
           );
         })}
       </div>
+      )}
 
       <BottomSheet open={noteOpen} onClose={() => setNoteOpen(false)} title="Before you share">
         <div className="flex gap-md rounded-md bg-surface-soft p-base text-body-sm text-ink">

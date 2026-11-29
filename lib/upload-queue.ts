@@ -128,8 +128,17 @@ export async function enqueue(item: NewItem): Promise<void> {
   notify();
 }
 
-/** The student chose to delete an item that can't be sent (a blocked turn). */
+/** Ids the student deleted from this phone (this tab). They left the queue without uploading. */
+const discarded = new Set<string>();
+
+/** True if this item left the queue because the student deleted it, not because it uploaded. */
+export function wasDiscarded(id: string): boolean {
+  return discarded.has(id);
+}
+
+/** The student chose to delete an item: a blocked turn, or a recording that hasn't uploaded yet. */
 export async function removeFromQueue(id: string): Promise<void> {
+  discarded.add(id);
   await del(id, queueStore());
   notify();
 }

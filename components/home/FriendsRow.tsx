@@ -25,13 +25,20 @@ export function FriendsRow({ state }: { state: FriendsState }) {
         <h2 id="home-friends-title" className="text-micro-label uppercase text-muted">
           Friends
         </h2>
-        <Link
-          href={requests > 0 ? "/friends?tab=requests" : "/friends"}
-          className="flex min-h-touch-min items-center gap-xs px-sm text-button-sm text-ink active:text-muted"
-        >
-          {requests > 0 ? (requests === 1 ? "1 request" : `${requests} requests`) : "See all"}
-          <ChevronRight aria-hidden size={22} strokeWidth={1.75} />
-        </Link>
+        {overview || failed ? (
+          <Link
+            href={requests > 0 ? "/friends?tab=requests" : "/friends"}
+            className="flex min-h-touch-min items-center gap-xs px-sm text-button-sm text-ink active:text-muted"
+          >
+            {requests > 0 ? (requests === 1 ? "1 request" : `${requests} requests`) : "See all"}
+            <ChevronRight aria-hidden size={22} strokeWidth={1.75} />
+          </Link>
+        ) : (
+          // "See all" or "2 requests" isn't known yet.
+          <span className="flex min-h-touch-min items-center px-sm">
+            <Skeleton className="h-[14px] w-[72px]" />
+          </span>
+        )}
       </div>
       {/* Bleeds to the screen edges; py leaves room for the ring so it isn't clipped. */}
       <ul className="scrollbar-none flex gap-base overflow-x-auto px-base py-xs">

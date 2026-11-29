@@ -94,7 +94,7 @@ export function DoneCard({ prompt, done, streak, onShare }: DoneCardProps) {
           </p>
           <p className="mt-xs text-body-sm text-muted">Nice work. Come back tomorrow for a new prompt.</p>
         </div>
-        {streak && (
+        {streak ? (
           <p className="flex shrink-0 flex-col items-end" aria-label={`${streak.days} day streak`}>
             <span className="flex items-center gap-xxs">
               <Flame aria-hidden size={24} strokeWidth={1.75} className="text-accent" />
@@ -104,10 +104,20 @@ export function DoneCard({ prompt, done, streak, onShare }: DoneCardProps) {
               day streak
             </span>
           </p>
+        ) : (
+          // Same footprint as the streak number, so nothing jumps when stats arrive.
+          <div aria-hidden className="flex shrink-0 flex-col items-end gap-xs">
+            <Skeleton className="h-[64px] w-[72px] max-[359px]:h-[52px]" />
+            <Skeleton className="h-[14px] w-[64px]" />
+          </div>
         )}
       </div>
 
-      {streak && <WeekDots week={streak.week} today={streak.today} className="mt-lg" />}
+      {streak ? (
+        <WeekDots week={streak.week} today={streak.today} className="mt-lg" />
+      ) : (
+        <Skeleton className="mt-lg h-[53px] w-full" />
+      )}
 
       <div className="mt-lg border-t border-hairline pt-md">
         <p className="line-clamp-1 text-caption-sm text-muted">{prompt.text}</p>

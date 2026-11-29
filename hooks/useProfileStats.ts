@@ -1,9 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { localDateString } from "@/lib/format";
-import { isUploadable } from "@/lib/upload-queue";
+import { isUploadable, type QueueSummary } from "@/lib/upload-queue";
 import { useQueuedItems } from "@/hooks/useUploadQueue";
 
 export type ProfileStats = {
@@ -47,20 +47,29 @@ export function useLocalDate(): string {
 /**
  * The student's streak and stats by their own calendar. Uses the server's numbers plus recordings
  * saved on this phone that are still waiting to upload (they already count: they're safe here).
- * null while loading (or if loading failed with nothing cached).
+ * null while loading, so nothing shows a made-up number (or if loading failed with nothing cached).
  */
 export function useProfileStats(): ProfileStats | null {
   const localDate = useLocalDate();
-  const [server, setServer] = useState<{ localDate: string; stats: ProfileStats } | null>(null);
+  const [server, setServer] = useState<
+    { localDate: string; stats: ProfileStats; pendingAtFetch: QueueSummary[] } | { localDate: string; failed: true } | null
+  >(null);
   const queued = useQueuedItems();
+  const queueLen = queued?.length ?? null;
+  // Read by load() so a refetch knows what was still on the phone when it started.
+  const queuedRef = useRef<QueueSummary[] | null>(null);
+  useEffect(() => {
+    queuedRef.current = queued;
+  }, [queued]);
 
   const load = useCallback(async () => {
     if (!localDate) return;
+    const pendingAtFetch = (queuedRef.current ?? []).filter(isUploadable);
     const { data, error } = await createClient().rpc("my_stats", { p_local_date: localDate });
     const row = data?.[0];
     if (error || !row) {
       const cached = readCache(localDate);
-      if (cached) setServer({ localDate, stats: cached });
+      setServer(cached ? { localDate, stats: cached, pendingAtFetch } : { localDate, failed: true });
       return;
     }
     const stats: ProfileStats = {
@@ -71,26 +80,35 @@ export function useProfileStats(): ProfileStats | null {
       week: row.week,
     };
     writeCache(localDate, stats);
-    setServer({ localDate, stats });
+    setServer({ localDate, stats, pendingAtFetch });
   }, [localDate]);
 
   // Fetch on mount, after uploads finish (queue shrinks), and when the app comes back to the front.
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (queueLen === null) return;
     void load();
     const onVisible = () => document.visibilityState === "visible" && void load();
     document.addEventListener("visibilitychange", onVisible);
     return () => document.removeEventListener("visibilitychange", onVisible);
-  }, [load, queued?.length]);
+  }, [load, queueLen]);
 
-  const base = server?.localDate === localDate ? server.stats : null;
-  const pending = (queued ?? []).filter(isUploadable);
+  // Until the queue has loaded we can't tell what's waiting on the phone.
+  if (queued === null || !server || server.localDate !== localDate) return null;
+
+  // Anything on the phone now, plus anything that was on it when the server numbers were fetched
+  // (it may have uploaded since, but the server numbers above don't include it yet).
+  const byId = new Map<string, QueueSummary>();
+  for (const item of "failed" in server ? [] : server.pendingAtFetch) byId.set(item.id, item);
+  for (const item of queued.filter(isUploadable)) byId.set(item.id, item);
+  const pending = [...byId.values()];
   const queuedToday = pending.some((item) => item.localDate === localDate);
 
-  if (!base) {
+  if ("failed" in server) {
+    // Offline with nothing cached: all we know for sure is what's on this phone.
     if (!queuedToday) return null;
     return { days: 1, activeToday: true, bestStreak: 1, totalMs: sumMs(pending), week: [localDate] };
   }
+  const base = server.stats;
   if (pending.length === 0) return base;
 
   // Not on the server yet, but saved on this phone: fold it in.

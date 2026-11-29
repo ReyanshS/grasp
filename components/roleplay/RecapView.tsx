@@ -9,6 +9,7 @@ import { firstName } from "@/lib/friends";
 import { acknowledgeEnd, isMyTurnIndex, type RoleplayDetail } from "@/lib/roleplay";
 import { createClient } from "@/lib/supabase/client";
 import { notifyEndingsChanged } from "@/components/roleplay/EndedNotice";
+import { Skeleton } from "@/components/ui/Skeleton";
 import { EmptyState } from "@/components/EmptyState";
 import { PendingTurnBubble, TurnBubble } from "@/components/roleplay/TurnBubble";
 import { Avatar } from "@/components/ui/Avatar";
@@ -64,7 +65,9 @@ export function RecapView({ detail }: { detail: RoleplayDetail }) {
         <Person name={detail.partner.displayName} role={detail.partnerRole} />
       </div>
 
-      {detail.turns.length === 0 ? (
+      {detail.turns.length === 0 && pending === null ? (
+        <Skeleton className="h-[64px] w-full rounded-md" />
+      ) : detail.turns.length === 0 && pending?.length === 0 ? (
         <EmptyState icon={Theater} title="No turns were recorded" body="This scene ended before anyone spoke." />
       ) : (
         <>
@@ -93,7 +96,7 @@ export function RecapView({ detail }: { detail: RoleplayDetail }) {
                 partnerName={detail.partner.displayName}
               />
             ))}
-            {pending.map((item) => (
+            {pending?.map((item) => (
               <PendingTurnBubble key={item.id} item={item} totalTurns={detail.totalTurns} partnerName={detail.partner.displayName} />
             ))}
           </ol>

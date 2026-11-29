@@ -18,6 +18,12 @@ import { ErrorBanner } from "@/components/ui/ErrorBanner";
 
 type SavedToday = { id: string; durationMs: number; storagePath: string; share: NonNullable<TodaysRecording["share"]> };
 
+/**
+ * Today's answer as the server saw it. `queueLen` is the upload-queue size when it was fetched:
+ * if the queue has changed since, an upload may have just finished and this is out of date.
+ */
+type SavedState = { row: SavedToday | null; src: string | null; error: boolean; queueLen: number | null };
+
 const noSubscribe = () => () => {};
 
 /** Home's main block. Client-side because only the phone knows the student's local date. */
@@ -25,7 +31,8 @@ export function TodayPanel() {
   const localDate = useSyncExternalStore(noSubscribe, () => localDateString(), () => "");
   const [prompt, setPrompt] = useState<DailyPrompt | null>(null);
   const [loadError, setLoadError] = useState(false);
-  const [saved, setSaved] = useState<{ row: SavedToday | null; src: string | null } | null>(null);
+  // null = still loading. The record button never shows until this has loaded.
+  const [saved, setSaved] = useState<SavedState | null>(null);
   const [rerollOpen, setRerollOpen] = useState(false);
   const [rerolling, setRerolling] = useState(false);
   const [rerollError, setRerollError] = useState<string | null>(null);
@@ -35,8 +42,9 @@ export function TodayPanel() {
   const queued = useQueuedItems();
   const queuedToday = queued?.filter(isQueuedRecording).find((item) => item.localDate === localDate) ?? null;
   const queuedSrc = useLocalBlobUrl(queuedToday?.id ?? null);
+  const queueLen = queued?.length ?? null;
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (forQueueLen: number | null) => {
     if (!localDate) return;
     const supabase = createClient();
     setLoadError(false);
@@ -49,15 +57,20 @@ export function TodayPanel() {
     }
 
     // Today's saved recording (latest), with a signed URL ready before anyone taps play.
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from("recordings")
       .select("id, duration_ms, storage_path, is_public, hidden_at, recording_groups(group_id, groups(name))")
       .eq("local_date", localDate)
       .order("created_at", { ascending: false })
       .limit(1)
       .maybeSingle();
+    if (error) {
+      // Unknown, not "not answered": show an error, never the record button.
+      setSaved({ row: null, src: null, error: true, queueLen: forQueueLen });
+      return;
+    }
     if (!data) {
-      setSaved({ row: null, src: null });
+      setSaved({ row: null, src: null, error: false, queueLen: forQueueLen });
       return;
     }
     const { data: signed } = await supabase.storage.from("recordings").createSignedUrl(data.storage_path, 600);
@@ -74,12 +87,14 @@ export function TodayPanel() {
         },
       },
       src: signed?.signedUrl ?? null,
+      error: false,
+      queueLen: forQueueLen,
     });
   }, [localDate]);
 
   // Fetch from Supabase on mount and whenever the queue finishes an upload.
   // eslint-disable-next-line react-hooks/set-state-in-effect
-  useEffect(() => void load(), [load, queued?.length]);
+  useEffect(() => void load(queueLen), [load, queueLen]);
 
   async function reroll() {
     setRerolling(true);
@@ -94,11 +109,20 @@ export function TodayPanel() {
     }
   }
 
-  const done: TodaysRecording | null = queuedToday
+  const liveDone: TodaysRecording | null = queuedToday
     ? { id: queuedToday.id, durationMs: queuedToday.durationMs, src: queuedSrc, share: null }
     : saved?.row
       ? { id: saved.row.id, durationMs: saved.row.durationMs, src: saved.src, share: saved.row.share }
       : null;
+
+  // When today's answer finishes uploading it leaves the queue a moment before the refetch returns.
+  // Keep showing the last answer through that gap instead of flashing the record button.
+  const fresh = saved !== null && saved.queueLen === queueLen;
+  const [lastDone, setLastDone] = useState<TodaysRecording | null>(null);
+  if (liveDone ? liveDone.id !== lastDone?.id : fresh && lastDone !== null) setLastDone(liveDone);
+  const done = liveDone ?? (fresh ? null : lastDone);
+  // Both today's prompt and today's answer status are known.
+  const ready = prompt !== null && saved !== null && queued !== null;
   const streak = stats && localDate ? { days: stats.days, week: stats.week, today: localDate } : null;
 
   return (
@@ -109,19 +133,29 @@ export function TodayPanel() {
         {loadError && !prompt ? (
           <ErrorBanner
             action={
-              <Button variant="tertiary" className="-ml-sm" onClick={() => void load()}>
+              <Button variant="tertiary" className="-ml-sm" onClick={() => void load(queueLen)}>
                 Try again
               </Button>
             }
           >
             We couldn&apos;t load today&apos;s prompt. Check your connection.
           </ErrorBanner>
-        ) : prompt && done ? (
-          <DoneCard prompt={prompt} done={done} streak={streak} onShare={() => setShareOpen(true)} />
-        ) : prompt ? (
-          <PromptCard prompt={prompt} onReroll={() => setRerollOpen(true)} />
-        ) : (
+        ) : !ready ? (
           <PromptCardSkeleton />
+        ) : done ? (
+          <DoneCard prompt={prompt} done={done} streak={streak} onShare={() => setShareOpen(true)} />
+        ) : saved.error ? (
+          <ErrorBanner
+            action={
+              <Button variant="tertiary" className="-ml-sm" onClick={() => void load(queueLen)}>
+                Try again
+              </Button>
+            }
+          >
+            We couldn&apos;t check today&apos;s answer. Check your connection.
+          </ErrorBanner>
+        ) : (
+          <PromptCard prompt={prompt} onReroll={() => setRerollOpen(true)} />
         )}
       </div>
 

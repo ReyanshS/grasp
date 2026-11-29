@@ -3,16 +3,18 @@
 import Link from "next/link";
 import { useState } from "react";
 import { AlertCircle, ChevronRight, Clock, Mic } from "lucide-react";
-import { retryUploads, useQueuedItems } from "@/hooks/useUploadQueue";
+import { retryUploads } from "@/hooks/useUploadQueue";
+import { usePendingRecordings } from "@/hooks/usePendingRecordings";
 import { useLocalBlobUrl } from "@/hooks/useLocalBlobUrl";
 import type { SavedRecording } from "@/lib/recordings";
-import { isQueuedRecording, type QueuedRecordingSummary } from "@/lib/upload-queue";
+import type { QueuedRecordingSummary } from "@/lib/upload-queue";
 import { visibilityLabel } from "@/lib/feed";
 import { formatLocalDate } from "@/lib/format";
 import { AudioPlayer } from "@/components/audio/AudioPlayer";
 import { EmptyState } from "@/components/EmptyState";
 import { ShareSettings } from "@/components/record/ShareSettings";
 import { BottomSheet } from "@/components/ui/BottomSheet";
+import { Skeleton } from "@/components/ui/Skeleton";
 
 function Row({ date, prompt, children }: { date: string; prompt: string; children: React.ReactNode }) {
   return (
@@ -56,16 +58,36 @@ function PendingRow({ item }: { item: QueuedRecordingSummary }) {
   );
 }
 
+function HistorySkeleton() {
+  return (
+    <ul aria-busy="true" aria-label="Loading your recordings" className="divide-y divide-hairline-soft">
+      {[0, 1, 2].map((i) => (
+        <li key={i} className="flex flex-col gap-sm px-base py-md">
+          <Skeleton className="h-base w-3/4" />
+          <Skeleton className="h-md w-[80px]" />
+          <Skeleton className="h-[36px] w-full rounded-full" />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 /** Saved recordings plus anything still waiting on this phone (shown first). */
 export function HistoryList({ recordings: initial }: { recordings: readonly SavedRecording[] }) {
   const [recordings, setRecordings] = useState(initial);
+  // A refresh (after an upload) brings a new server list: start from it again.
+  const [prevInitial, setPrevInitial] = useState(initial);
+  if (initial !== prevInitial) {
+    setPrevInitial(initial);
+    setRecordings(initial);
+  }
   const [shareId, setShareId] = useState<string | null>(null);
   const sharing = recordings.find((r) => r.id === shareId) ?? null;
-  const queued = useQueuedItems() ?? [];
-  const savedIds = new Set(recordings.map((r) => r.id));
-  const pending = queued.filter(isQueuedRecording).filter((item) => !savedIds.has(item.id));
+  const pending = usePendingRecordings(new Set(recordings.map((r) => r.id)));
 
-  if (pending.length === 0 && recordings.length === 0) {
+  if (pending === null && recordings.length === 0) return <HistorySkeleton />;
+
+  if (pending?.length === 0 && recordings.length === 0) {
     return (
       <EmptyState
         icon={Mic}
@@ -86,7 +108,7 @@ export function HistoryList({ recordings: initial }: { recordings: readonly Save
   return (
     <>
     <ul className="divide-y divide-hairline-soft">
-      {pending.map((item) => (
+      {pending?.map((item) => (
         <PendingRow key={item.id} item={item} />
       ))}
       {recordings.map((rec) => (

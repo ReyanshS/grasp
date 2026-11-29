@@ -51,7 +51,7 @@ export default async function ProfilePage() {
         </div>
       </section>
 
-      <ProfileStats recordings={recordings.total} />
+      <ProfileStats recordings={recordings.total} savedIds={recordings.recordings.map((r) => r.id)} />
 
       <section className="mt-lg px-base" aria-labelledby="recordings-heading">
         <div className="mb-sm flex items-center justify-between">

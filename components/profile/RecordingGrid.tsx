@@ -4,6 +4,10 @@ import Link from "next/link";
 import { useState } from "react";
 import { Mic, Play } from "lucide-react";
 import type { SavedRecording } from "@/lib/recordings";
+import type { QueuedRecordingSummary } from "@/lib/upload-queue";
+import { useLocalBlobUrl } from "@/hooks/useLocalBlobUrl";
+import { usePendingRecordings } from "@/hooks/usePendingRecordings";
+import { Skeleton } from "@/components/ui/Skeleton";
 import { formatDuration, formatLocalDate } from "@/lib/format";
 import { stopPlayback } from "@/lib/audio-manager";
 import { AudioPlayer } from "@/components/audio/AudioPlayer";
@@ -12,12 +16,46 @@ import { EmptyState } from "@/components/EmptyState";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { ShareSettings } from "@/components/record/ShareSettings";
 
+/** A tile: saved on the server, or still waiting on this phone (`pending`). */
+type Tile = SavedRecording & { pending: boolean };
+
+function fromQueue(item: QueuedRecordingSummary): Tile {
+  return {
+    id: item.id,
+    localDate: item.localDate,
+    durationMs: item.durationMs,
+    promptText: item.promptText,
+    peaks: item.peaks?.length ? item.peaks : null,
+    src: null,
+    isPublic: item.isPublic === true,
+    groupIds: item.groupIds ?? [],
+    groupNames: [],
+    hidden: false,
+    pending: true,
+  };
+}
+
 /** 3-column grid of past recordings. Tap a tile for a sheet with the prompt and player. */
 export function RecordingGrid({ recordings }: { recordings: readonly SavedRecording[] }) {
   const [openId, setOpenId] = useState<string | null>(null);
-  const open = recordings.find((r) => r.id === openId) ?? null;
+  const pending = usePendingRecordings(new Set(recordings.map((r) => r.id)));
+  const tiles: Tile[] = [...(pending ?? []).map(fromQueue), ...recordings.map((r) => ({ ...r, pending: false }))];
+  const open = tiles.find((r) => r.id === openId) ?? null;
+  const localSrc = useLocalBlobUrl(open?.pending ? open.id : null);
 
-  if (recordings.length === 0) {
+  if (tiles.length === 0 && pending === null) {
+    return (
+      <ul aria-busy="true" aria-label="Loading your recordings" className="grid grid-cols-3 gap-xs">
+        {[0, 1, 2].map((i) => (
+          <li key={i}>
+            <Skeleton className="aspect-square" />
+          </li>
+        ))}
+      </ul>
+    );
+  }
+
+  if (tiles.length === 0) {
     return (
       <EmptyState
         icon={Mic}
@@ -38,7 +76,7 @@ export function RecordingGrid({ recordings }: { recordings: readonly SavedRecord
   return (
     <>
       <ul className="grid grid-cols-3 gap-xs">
-        {recordings.map((rec) => (
+        {tiles.map((rec) => (
           <li key={rec.id}>
             <button
               type="button"
@@ -81,15 +119,24 @@ export function RecordingGrid({ recordings }: { recordings: readonly SavedRecord
             <p className="text-micro-label uppercase text-muted">Prompt</p>
             <p className="mt-xs text-display-sm text-ink">{open.promptText}</p>
             <div className="mt-lg">
-              <AudioPlayer id={open.id} src={open.src} durationMs={open.durationMs} label="this recording" />
+              <AudioPlayer
+                id={open.id}
+                src={open.pending ? localSrc : open.src}
+                durationMs={open.durationMs}
+                label="this recording"
+              />
             </div>
             <div className="mt-lg">
-              <ShareSettings
-                key={open.id}
-                recordingId={open.id}
-                initial={{ isPublic: open.isPublic, groupIds: open.groupIds }}
-                hidden={open.hidden}
-              />
+              {open.pending ? (
+                <p className="text-body-sm text-muted">Waiting to upload. You can change who hears it once it&apos;s uploaded.</p>
+              ) : (
+                <ShareSettings
+                  key={open.id}
+                  recordingId={open.id}
+                  initial={{ isPublic: open.isPublic, groupIds: open.groupIds }}
+                  hidden={open.hidden}
+                />
+              )}
             </div>
           </>
         )}
