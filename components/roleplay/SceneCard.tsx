@@ -11,7 +11,15 @@ export function SceneCard({ scene, onPick }: { scene: Scene; onPick: () => void 
     >
       <span className="text-title-md text-ink">{scene.title}</span>
       <span className="text-body-sm text-muted">
-        You&apos;re the {lowerRole(scene.roleA)} · Friend is the {lowerRole(scene.roleB)}
+        {scene.kind === "debate" ? (
+          <>
+            You&apos;re on {scene.roleA} · Friend is on {scene.roleB}
+          </>
+        ) : (
+          <>
+            You&apos;re the {lowerRole(scene.roleA)} · Friend is the {lowerRole(scene.roleB)}
+          </>
+        )}
       </span>
       <span className="text-body-sm text-ink">{scene.goal}</span>
       <span className="mt-xs flex items-center gap-sm">

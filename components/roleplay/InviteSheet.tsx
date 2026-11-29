@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/Button";
 import { ErrorBanner } from "@/components/ui/ErrorBanner";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { showToast } from "@/components/ui/Toast";
+import { AiJudgeChip, AiJudgeNote } from "@/components/roleplay/AiJudge";
 
 type InviteSheetProps = {
   scene: Scene | null;
@@ -38,6 +39,9 @@ function InviteBody({ scene }: { scene: Scene }) {
   const [friendId, setFriendId] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
+  // Opt-in: off until the inviter turns it on. Debates only.
+  const [aiJudge, setAiJudge] = useState(false);
+  const isDebate = scene.kind === "debate";
 
   const friends = overview?.friends ?? [];
   const chosen = friends.find((f) => f.userId === friendId) ?? null;
@@ -46,7 +50,7 @@ function InviteBody({ scene }: { scene: Scene }) {
     if (!chosen) return;
     setSending(true);
     setSendError(null);
-    const result = await inviteToRoleplay(createClient(), scene.id, chosen.userId);
+    const result = await inviteToRoleplay(createClient(), scene.id, chosen.userId, isDebate && aiJudge);
     if (!result.ok) {
       setSending(false);
       setSendError(
@@ -64,12 +68,12 @@ function InviteBody({ scene }: { scene: Scene }) {
     <div className="flex flex-col gap-lg">
       <div className="flex flex-col gap-md">
         <div>
-          <p className="text-micro-label uppercase text-muted">Your role</p>
+          <p className="text-micro-label uppercase text-muted">{isDebate ? "Your side" : "Your role"}</p>
           <p className="mt-xxs text-title-md text-ink">{scene.roleA}</p>
           <p className="mt-xxs text-body-md text-body">{scene.roleABrief}</p>
         </div>
         <div>
-          <p className="text-micro-label uppercase text-muted">Your friend plays</p>
+          <p className="text-micro-label uppercase text-muted">{isDebate ? "Your friend's side" : "Your friend plays"}</p>
           <p className="mt-xxs text-title-md text-ink">{scene.roleB}</p>
         </div>
         <div>
@@ -78,6 +82,25 @@ function InviteBody({ scene }: { scene: Scene }) {
         </div>
         <p className="text-body-sm text-muted">You speak first. {scene.turnsPerRole} turns each, up to 45 seconds a turn.</p>
       </div>
+
+      {isDebate && (
+        <section aria-labelledby="invite-judge-label" className="flex flex-col gap-xs">
+          <p id="invite-judge-label" className="text-micro-label uppercase text-muted">
+            Judge
+          </p>
+          <div>
+            <AiJudgeChip on={aiJudge} onToggle={() => setAiJudge((on) => !on)} />
+          </div>
+          {aiJudge ? (
+            <>
+              <AiJudgeNote />
+              <p className="text-body-sm text-muted">Your friend sees this before they accept.</p>
+            </>
+          ) : (
+            <p className="text-body-sm text-muted">Turn it on to get a winner and grammar tips at the end.</p>
+          )}
+        </section>
+      )}
 
       <section aria-labelledby="invite-friends-label">
         <p id="invite-friends-label" className="text-micro-label uppercase text-muted">

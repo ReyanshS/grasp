@@ -9,6 +9,7 @@ import { firstName } from "@/lib/friends";
 import { acknowledgeEnd, isMyTurnIndex, type RoleplayDetail } from "@/lib/roleplay";
 import { createClient } from "@/lib/supabase/client";
 import { notifyEndingsChanged } from "@/components/roleplay/EndedNotice";
+import { DebateResult } from "@/components/roleplay/DebateResult";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { EmptyState } from "@/components/EmptyState";
 import { PendingTurnBubble, TurnBubble } from "@/components/roleplay/TurnBubble";
@@ -102,6 +103,8 @@ export function RecapView({ detail }: { detail: RoleplayDetail }) {
           </ol>
         </>
       )}
+
+      {detail.scene.kind === "debate" && detail.aiJudge && <DebateResult detail={detail} />}
 
       <Link
         href={`/roleplay/new?topic=${detail.scene.topicId}`}

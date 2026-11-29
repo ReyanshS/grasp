@@ -1,5 +1,6 @@
 // Only the publishable key (sb_publishable_...) is read here, and it's the only key in client code.
-// The one exception, server only: SUPABASE_SECRET_KEY in lib/supabase/admin.ts, for account deletion.
+// Server-only exceptions: SUPABASE_SECRET_KEY in lib/supabase/admin.ts (account deletion, writing
+// debate results) and GROQ_API_KEY in lib/ai/groq.ts (debate AI judge).
 
 export type SupabaseEnv = {
   url: string;

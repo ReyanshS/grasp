@@ -10,6 +10,7 @@ export function BriefCard({ detail, defaultOpen }: { detail: RoleplayDetail; def
   const [open, setOpen] = useState(defaultOpen);
   const bodyId = useId();
   const Chevron = open ? ChevronUp : ChevronDown;
+  const isDebate = detail.scene.kind === "debate";
 
   return (
     <section aria-label="Scene brief" className="rounded-md border border-hairline bg-canvas">
@@ -22,7 +23,7 @@ export function BriefCard({ detail, defaultOpen }: { detail: RoleplayDetail; def
         className="flex min-h-touch-min w-full items-center gap-md px-base py-md text-left"
       >
         <div className="min-w-0 flex-1">
-          <p className="text-micro-label uppercase text-muted">Your role</p>
+          <p className="text-micro-label uppercase text-muted">{isDebate ? "Your side" : "Your role"}</p>
           <p className="mt-xxs truncate text-title-md text-ink">{detail.myRole}</p>
         </div>
         <Chevron aria-hidden size={22} strokeWidth={1.75} className="shrink-0 text-muted" />
@@ -36,9 +37,12 @@ export function BriefCard({ detail, defaultOpen }: { detail: RoleplayDetail; def
             <p className="mt-xxs text-body-md text-body">{detail.scene.goal}</p>
           </div>
           <p className="text-body-sm text-muted">
-            {firstName(detail.partner.displayName)} is the {lowerRole(detail.partnerRole)}.{" "}
+            {firstName(detail.partner.displayName)} is {isDebate ? "on " + detail.partnerRole : "the " + lowerRole(detail.partnerRole)}.{" "}
             {detail.iAmA ? "You speak first." : `${firstName(detail.partner.displayName)} speaks first.`}
           </p>
+          {isDebate && detail.aiJudge && (
+            <p className="text-body-sm text-muted">AI judge is on: you&apos;ll get scores, a winner and grammar tips at the end.</p>
+          )}
         </div>
       )}
     </section>

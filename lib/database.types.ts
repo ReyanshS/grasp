@@ -72,6 +72,86 @@ export type Database = {
           },
         ]
       }
+      debate_feedback: {
+        Row: {
+          created_at: string
+          roleplay_id: string
+          tips: Json
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          roleplay_id: string
+          tips?: Json
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          roleplay_id?: string
+          tips?: Json
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "debate_feedback_roleplay_id_fkey"
+            columns: ["roleplay_id"]
+            isOneToOne: false
+            referencedRelation: "roleplays"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "debate_feedback_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      debate_results: {
+        Row: {
+          analysis_a: string | null
+          analysis_b: string | null
+          created_at: string
+          error: string | null
+          roleplay_id: string
+          scores: Json | null
+          status: Database["public"]["Enums"]["debate_result_status"]
+          updated_at: string
+          winner: Database["public"]["Enums"]["debate_winner"] | null
+        }
+        Insert: {
+          analysis_a?: string | null
+          analysis_b?: string | null
+          created_at?: string
+          error?: string | null
+          roleplay_id: string
+          scores?: Json | null
+          status?: Database["public"]["Enums"]["debate_result_status"]
+          updated_at?: string
+          winner?: Database["public"]["Enums"]["debate_winner"] | null
+        }
+        Update: {
+          analysis_a?: string | null
+          analysis_b?: string | null
+          created_at?: string
+          error?: string | null
+          roleplay_id?: string
+          scores?: Json | null
+          status?: Database["public"]["Enums"]["debate_result_status"]
+          updated_at?: string
+          winner?: Database["public"]["Enums"]["debate_winner"] | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "debate_results_roleplay_id_fkey"
+            columns: ["roleplay_id"]
+            isOneToOne: true
+            referencedRelation: "roleplays"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       friendships: {
         Row: {
           addressee_id: string
@@ -424,6 +504,7 @@ export type Database = {
       }
       roleplays: {
         Row: {
+          ai_judge: boolean
           created_at: string
           current_turn_user: string | null
           end_seen: boolean
@@ -436,6 +517,7 @@ export type Database = {
           user_b: string
         }
         Insert: {
+          ai_judge?: boolean
           created_at?: string
           current_turn_user?: string | null
           end_seen?: boolean
@@ -448,6 +530,7 @@ export type Database = {
           user_b: string
         }
         Update: {
+          ai_judge?: boolean
           created_at?: string
           current_turn_user?: string | null
           end_seen?: boolean
@@ -501,6 +584,7 @@ export type Database = {
         Row: {
           goal: string
           id: number
+          kind: Database["public"]["Enums"]["scene_kind"]
           level: Database["public"]["Enums"]["english_level"]
           role_a: string
           role_a_brief: string
@@ -513,6 +597,7 @@ export type Database = {
         Insert: {
           goal: string
           id?: number
+          kind?: Database["public"]["Enums"]["scene_kind"]
           level: Database["public"]["Enums"]["english_level"]
           role_a: string
           role_a_brief: string
@@ -525,6 +610,7 @@ export type Database = {
         Update: {
           goal?: string
           id?: number
+          kind?: Database["public"]["Enums"]["scene_kind"]
           level?: Database["public"]["Enums"]["english_level"]
           role_a?: string
           role_a_brief?: string
@@ -604,6 +690,7 @@ export type Database = {
       end_roleplay: {
         Args: { roleplay_id: string }
         Returns: {
+          ai_judge: boolean
           created_at: string
           current_turn_user: string | null
           end_seen: boolean
@@ -680,8 +767,9 @@ export type Database = {
         }[]
       }
       invite_to_roleplay: {
-        Args: { p_friend_id: string; p_scene_id: number }
+        Args: { p_ai_judge?: boolean; p_friend_id: string; p_scene_id: number }
         Returns: {
+          ai_judge: boolean
           created_at: string
           current_turn_user: string | null
           end_seen: boolean
@@ -814,6 +902,7 @@ export type Database = {
       respond_to_roleplay: {
         Args: { accept: boolean; roleplay_id: string }
         Returns: {
+          ai_judge: boolean
           created_at: string
           current_turn_user: string | null
           end_seen: boolean
@@ -869,6 +958,8 @@ export type Database = {
       }
     }
     Enums: {
+      debate_result_status: "pending" | "done" | "failed"
+      debate_winner: "a" | "b" | "draw"
       english_level: "A2" | "B1" | "B2"
       friendship_status: "pending" | "accepted" | "declined"
       report_reason:
@@ -878,6 +969,7 @@ export type Database = {
         | "spam"
         | "other"
       roleplay_status: "invited" | "active" | "finished" | "declined"
+      scene_kind: "roleplay" | "debate"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -1008,6 +1100,8 @@ export const Constants = {
   },
   public: {
     Enums: {
+      debate_result_status: ["pending", "done", "failed"],
+      debate_winner: ["a", "b", "draw"],
       english_level: ["A2", "B1", "B2"],
       friendship_status: ["pending", "accepted", "declined"],
       report_reason: [
@@ -1018,6 +1112,7 @@ export const Constants = {
         "other",
       ],
       roleplay_status: ["invited", "active", "finished", "declined"],
+      scene_kind: ["roleplay", "debate"],
     },
   },
 } as const

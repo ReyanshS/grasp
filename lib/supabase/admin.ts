@@ -7,7 +7,8 @@ import { getSupabaseEnv } from "@/lib/env";
 
 /**
  * Supabase client with the secret key (sb_secret_...). It bypasses Row Level Security, so it's used
- * for exactly two things in account deletion that a student's own session can't do:
+ * only where a student's own session can't act: writing debate results (app/api/debate/[id]/judge,
+ * so students can't fake their scores), and two things in account deletion:
  * removing their roleplays' turn files (that bucket has no delete policy) and deleting their auth user.
  * Callers must only pass ids taken from the verified session, never from the request.
  */

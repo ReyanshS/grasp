@@ -1,3 +1,7 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
 # Grasp — project spec
 
 Grasp is a mobile-first web app (installable as a PWA) where foreign exchange students practice
@@ -16,7 +20,7 @@ below are requirements, not suggestions.
 ## Stack
 
 - Next.js (App Router) + TypeScript (strict, no `any`)
-- Tailwind CSS, with every value coming from the tokens in `DESIGN.md` (set in `tailwind.config` / CSS variables). No UI kit.
+- Tailwind CSS, with every value coming from the tokens in `DESIGN.md` (Tailwind v4: no `tailwind.config`; tokens live in the `@theme` block of `styles/globals.css`). No UI kit.
 - Supabase: Auth (email + password), Postgres, Storage (private buckets), Realtime.
   Use `@supabase/ssr` for the Next.js client/server setup.
 - Recording: the browser MediaRecorder API, wrapped in one hook (`/hooks/useRecorder.ts`).
@@ -41,6 +45,42 @@ and the other way around. If one can't play the other's format, tell me before w
   (`supabase start` + `npm run build && npm start` on the laptop, opened at `http://localhost:3000`).
 - Recordings are saved to IndexedDB first, then uploaded. If upload fails, keep them and retry
   when the connection returns. The app must never lose a recording.
+
+## Commands
+
+- `npm run dev` · `npm run build` · `npm start`
+- `npm run typecheck` (`tsc --noEmit`) · `npm run lint` (ESLint flat config; `no-explicit-any` is an error; `supabase/` is ignored)
+- `npm run dev:https`: HTTPS dev server on `0.0.0.0` using `certificates/dev-key.pem` / `dev-cert.pem` (gitignored).
+  Use it to test on a phone over the LAN: MediaRecorder needs a secure context.
+- `supabase start` · `supabase status` (local URL + keys for `.env.local`) · `supabase db reset` (re-apply migrations + seed)
+- `npm run db:types`: regenerate `lib/database.types.ts` after every migration.
+- `node scripts/scenes-to-sql.mjs`: regenerate the scenes block of `supabase/seed.sql` from `data/scenes.json`
+  (never hand-edit the block between its BEGIN/END markers).
+- There is no test framework. Verify with typecheck + lint + build, then manual testing.
+
+## Architecture notes
+
+- **Next.js 16**: read `AGENTS.md`. APIs differ from older versions; check `node_modules/next/dist/docs/`.
+  Middleware is `proxy.ts` → `updateSession` in `lib/supabase/proxy.ts` (refreshes auth cookies, sends
+  logged-out visitors to `/login`; `/api/*` is let through and route handlers answer 401 JSON themselves).
+  Onboarding completion is checked in `app/(tabs)/layout.tsx`, not the proxy.
+- **Route groups**: `app/(tabs)` = screens with the tab bar; `app/(full)` = full-screen views (record,
+  roleplay turn, profile edit); `app/(auth)` = login/signup; `app/onboarding`; `app/api/account` = account deletion.
+- **Supabase clients** (`lib/supabase/`): `client.ts` (browser singleton), `server.ts` (one per request),
+  `admin.ts` (server-only secret key, account deletion only). All typed with `Database` from
+  `lib/database.types.ts`; env vars read through `lib/env.ts`.
+- **Data access**: anything cross-user or privileged is a Postgres RPC (`security definer`) defined in a
+  migration, e.g. `feed`, `daily_prompt`, `reroll_prompt`, `public_profile`, `friend_overview`,
+  `invite_to_roleplay`, `end_roleplay`, `report_recording`, `block_user`, `set_recording_visibility`,
+  `delete_my_account_data`. Client wrappers live in `lib/*.ts` (feed, friends, groups, roleplay, recordings,
+  daily-prompt) and `hooks/` wraps those for components. Add new cross-user reads as RPCs, not looser RLS.
+- **Upload queue** (`lib/upload-queue.ts`): IndexedDB first; daily recordings and roleplay turns share one
+  queue (`kind: "recording" | "turn"`). Ids are generated on the device, so each step (Storage upload →
+  row insert → delete local copy) is safe to retry. `components/UploadQueueRunner.tsx` (root layout) retries
+  on open, on `online`, on return to foreground and every 30 s. Turns that can no longer be sent are marked
+  `blocked` and kept until the student deletes them.
+- **Waveforms**: recordings store `peaks`; `hooks/useBackfillPeaks.ts` + the `fill_recording_peaks` RPC fill in old ones.
+- **Realtime**: `hooks/useRoleplayRealtime.ts` updates the turn screen when the partner's turn arrives.
 
 ## Features (MVP)
 
@@ -75,6 +115,20 @@ and the other way around. If one can't play the other's format, tell me before w
 - Scene ends after all turns, or when either person taps End. Recap screen: all turns in order, playable.
 - Roleplay inbox: tabs for Your turn / Waiting / Finished. Badge on the nav when it's your turn.
 
+### 5b. Debates (inside Roleplay)
+- A Debates topic whose scenes have `kind = 'debate'`: role A argues one side, role B the other,
+  3 turns each. Simple, everyday topics only (Apples or bananas, Cats or dogs…); no political,
+  religious or otherwise heavy topics.
+- Optional AI judge, opt-in per debate: the inviter turns it on, the friend sees what it does before
+  accepting (accepting = consent). `ai_judge` is fixed when the invite is created.
+- After the debate: `app/api/debate/[id]/judge/route.ts` transcribes each turn (Groq Whisper, tuned
+  to keep the student's mistakes; see `lib/ai/transcribe.ts`), scores both sides with Groq
+  (`lib/ai/judge.ts`) on the rubric in `lib/debate.ts`, and stores the result. The winner is
+  computed from the rubric totals in code, never chosen by the AI. Grammar tips are kept only if
+  their quoted words really appear in that student's clearly heard turns.
+- Recap shows the winner, scores and an analysis of each side to both students; each student sees
+  only their own grammar tips. Judging needs internet; offline it shows an error with Retry.
+
 ### 6. Groups, feed and profiles
 - Language groups are seeded by us (one for now: Spanish), each with a fixed welcome line. Users can
   join and leave them but can't create groups or write any group text.
@@ -91,8 +145,8 @@ and the other way around. If one can't play the other's format, tell me before w
 - The full Friends screen is `/friends`, opened from Home's friends row.
 
 ### Not in MVP (do not build yet)
-Transcription, AI feedback / speech analysis, AI roleplay partner, push notifications, reactions,
-comments, user-made groups, teacher view, live calls, free-text chat.
+Transcription and AI feedback / speech analysis anywhere except the debate AI judge (5b), AI roleplay
+partner, push notifications, reactions, comments, user-made groups, teacher view, live calls, free-text chat.
 
 ## Data model (Postgres)
 
@@ -101,16 +155,18 @@ comments, user-made groups, teacher view, live calls, free-text chat.
 - `recordings` (id, user_id, prompt_id, storage_path, mime_type, duration_ms, local_date, created_at, is_public, hidden_at)
 - `friendships` (id, requester_id, addressee_id, status: pending|accepted|declined, created_at; unique pair)
 - `topics` (id, name, icon)
-- `scenes` (id, topic_id, title, role_a, role_a_brief, role_b, role_b_brief, goal, level, turns_per_role)
-- `roleplays` (id, scene_id, user_a, user_b, status: invited|active|finished|declined, current_turn_user, created_at, finished_at)
+- `scenes` (id, topic_id, kind: roleplay|debate, title, role_a, role_a_brief, role_b, role_b_brief, goal, level, turns_per_role)
+- `roleplays` (id, scene_id, user_a, user_b, status: invited|active|finished|declined, current_turn_user, ai_judge, created_at, finished_at)
 - `roleplay_turns` (id, roleplay_id, speaker_id, turn_index, storage_path, mime_type, duration_ms, created_at)
 - `groups` (id, slug, name, language, welcome) — seeded, read-only
 - `group_members` (group_id, user_id, joined_at)
 - `recording_groups` (recording_id, group_id) — which groups a recording is shared with
 - `reports` (id, reporter_id, recording_id, reason: inappropriate|bullying|personal_info|spam|other, created_at; unique pair)
 - `blocks` (blocker_id, blocked_id, created_at)
+- `debate_results` (roleplay_id, status: pending|done|failed, winner: a|b|draw, scores, analysis_a, analysis_b, error) — server-written, both participants read
+- `debate_feedback` (roleplay_id, user_id, tips) — server-written, only that user reads
 
-Seed: 60+ prompts, all 8 topics, 3+ scenes per topic (from `/data/scenes.json`).
+Seed: 60+ prompts, all 8 topics + Debates, 3+ scenes per topic (from `/data/scenes.json`).
 
 ## Privacy and security (required)
 
@@ -125,9 +181,13 @@ Seed: 60+ prompts, all 8 topics, 3+ scenes per topic (from `/data/scenes.json`).
   Policies mirror the table rules. Play audio with short-lived signed URLs.
 - Only the publishable key (`sb_publishable_...`) goes in client code. Never put a secret key
   (`sb_secret_...`) or a legacy service_role key in client code, and never commit `.env.local`.
-  One server-only exception: `SUPABASE_SECRET_KEY` (no `NEXT_PUBLIC_` prefix), read only in
+  Server-only exceptions (no `NEXT_PUBLIC_` prefix): `SUPABASE_SECRET_KEY`, read only in
   `lib/supabase/admin.ts` (`import "server-only"`) and used only by account deletion
-  (`app/api/account/route.ts`), with the user id taken from the verified session.
+  (`app/api/account/route.ts`) and to write debate results (`app/api/debate/[id]/judge/route.ts`),
+  with the user id taken from the verified session; and `GROQ_API_KEY`, read only in `lib/ai/groq.ts`.
+- Debate AI judge: audio goes to Groq only for debates where both students opted in. Transcripts are
+  never stored or logged. Grammar tips are private to each student. Turn on Groq's strictest
+  data-retention setting in its console.
 - Sharing is opt-in per recording; the default is Only me. Feeds and profiles are for signed-in users only.
   Roleplay turns are never shared beyond the two participants.
 - Profiles show display name, username, level, streak and shared posts. Never expose user ids or private recordings.

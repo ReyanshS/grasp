@@ -7,7 +7,8 @@
     { "name": "Making friends", "icon": "Handshake" },
     { "name": "Health", "icon": "HeartPulse" },
     { "name": "Free time", "icon": "Gamepad2" },
-    { "name": "Emergencies", "icon": "Siren" }
+    { "name": "Emergencies", "icon": "Siren" },
+    { "name": "Debates", "icon": "Scale" }
   ],
   "scenes": [
     {
@@ -273,6 +274,102 @@
       "role_b_brief": "Stay calm and ask questions about the house and how they feel. Give clear safety advice and offer to help.",
       "goal": "Make a safe plan until your host family is back.",
       "turns_per_role": 4
+    },
+    {
+      "topic": "Debates",
+      "kind": "debate",
+      "title": "Apples or bananas?",
+      "level": "A2",
+      "role_a": "Team Apples",
+      "role_a_brief": "Say why apples are the better fruit. Give two or three reasons, like taste, health or how easy they are to carry, and answer what your partner says.",
+      "role_b": "Team Bananas",
+      "role_b_brief": "Say why bananas are the better fruit. Give two or three reasons, like taste, energy or price, and answer what your partner says.",
+      "goal": "Convince your partner that your fruit is better.",
+      "turns_per_role": 3
+    },
+    {
+      "topic": "Debates",
+      "kind": "debate",
+      "title": "Cats or dogs?",
+      "level": "A2",
+      "role_a": "Team Cats",
+      "role_a_brief": "Say why cats are the better pet. Talk about how they act, how much work they are and what they are like at home. Answer your partner's reasons.",
+      "role_b": "Team Dogs",
+      "role_b_brief": "Say why dogs are the better pet. Talk about how they act, playing outside and being friends with people. Answer your partner's reasons.",
+      "goal": "Convince your partner that your pet is better.",
+      "turns_per_role": 3
+    },
+    {
+      "topic": "Debates",
+      "kind": "debate",
+      "title": "Pizza or burgers?",
+      "level": "A2",
+      "role_a": "Team Pizza",
+      "role_a_brief": "Say why pizza is the better food. Talk about taste, sharing with friends and how many kinds there are. Answer your partner's reasons.",
+      "role_b": "Team Burgers",
+      "role_b_brief": "Say why burgers are the better food. Talk about taste, how fast they are to eat and what you can put on them. Answer your partner's reasons.",
+      "goal": "Convince your partner that your food is better.",
+      "turns_per_role": 3
+    },
+    {
+      "topic": "Debates",
+      "kind": "debate",
+      "title": "Summer or winter?",
+      "level": "A2",
+      "role_a": "Team Summer",
+      "role_a_brief": "Say why summer is the best season. Talk about the weather, holidays and things you can do outside. Answer your partner's reasons.",
+      "role_b": "Team Winter",
+      "role_b_brief": "Say why winter is the best season. Talk about snow, holidays and cozy things to do at home. Answer your partner's reasons.",
+      "goal": "Convince your partner that your season is better.",
+      "turns_per_role": 3
+    },
+    {
+      "topic": "Debates",
+      "kind": "debate",
+      "title": "Beach or mountains?",
+      "level": "B1",
+      "role_a": "Team Beach",
+      "role_a_brief": "Argue that a trip to the beach is the better holiday. Give reasons with examples from your life or your home country, and answer your partner's points.",
+      "role_b": "Team Mountains",
+      "role_b_brief": "Argue that a trip to the mountains is the better holiday. Give reasons with examples from your life or your home country, and answer your partner's points.",
+      "goal": "Convince your partner where to go on holiday.",
+      "turns_per_role": 3
+    },
+    {
+      "topic": "Debates",
+      "kind": "debate",
+      "title": "Books or movies?",
+      "level": "B1",
+      "role_a": "Team Books",
+      "role_a_brief": "Argue that reading a story is better than watching it as a movie. Use an example of a story you know, and answer your partner's points.",
+      "role_b": "Team Movies",
+      "role_b_brief": "Argue that watching a story as a movie is better than reading it. Use an example of a movie you know, and answer your partner's points.",
+      "goal": "Convince your partner which way to enjoy a story is better.",
+      "turns_per_role": 3
+    },
+    {
+      "topic": "Debates",
+      "kind": "debate",
+      "title": "Mornings or nights?",
+      "level": "B1",
+      "role_a": "Team Mornings",
+      "role_a_brief": "Argue that getting up early is better than staying up late. Talk about school, energy and how you feel, and answer your partner's points.",
+      "role_b": "Team Nights",
+      "role_b_brief": "Argue that staying up late is better than getting up early. Talk about free time, focus and how you feel, and answer your partner's points.",
+      "goal": "Convince your partner which time of day is better.",
+      "turns_per_role": 3
+    },
+    {
+      "topic": "Debates",
+      "kind": "debate",
+      "title": "City or countryside?",
+      "level": "B1",
+      "role_a": "Team City",
+      "role_a_brief": "Argue that living in a city is better. Talk about school, transport and things to do, with examples from your exchange or your home town.",
+      "role_b": "Team Countryside",
+      "role_b_brief": "Argue that living in the countryside is better. Talk about nature, safety and space, with examples from your exchange or your home town.",
+      "goal": "Convince your partner where it's better to live.",
+      "turns_per_role": 3
     }
   ]
 }

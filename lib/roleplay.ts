@@ -15,9 +15,13 @@ const SIGNED_URL_SECONDS = 600;
 
 export type Topic = { id: number; name: string; icon: string };
 
+/** A debate: role A argues one side, role B the other (can have an AI judge). */
+export type SceneKind = Database["public"]["Enums"]["scene_kind"];
+
 export type Scene = {
   id: number;
   topicId: number;
+  kind: SceneKind;
   title: string;
   roleA: string;
   roleABrief: string;
@@ -28,11 +32,12 @@ export type Scene = {
   turnsPerRole: number;
 };
 
-const SCENE_COLUMNS = "id, topic_id, title, role_a, role_a_brief, role_b, role_b_brief, goal, level, turns_per_role";
+const SCENE_COLUMNS = "id, topic_id, kind, title, role_a, role_a_brief, role_b, role_b_brief, goal, level, turns_per_role";
 
 type SceneRow = {
   id: number;
   topic_id: number;
+  kind: SceneKind;
   title: string;
   role_a: string;
   role_a_brief: string;
@@ -47,6 +52,7 @@ function toScene(row: SceneRow): Scene {
   return {
     id: row.id,
     topicId: row.topic_id,
+    kind: row.kind,
     title: row.title,
     roleA: row.role_a,
     roleABrief: row.role_a_brief,
@@ -141,6 +147,8 @@ export type RoleplayDetail = {
   finishedAt: string | null;
   /** The partner tapped End before the last turn. */
   endedByPartner: boolean;
+  /** Debate the two students agreed to have judged by AI. */
+  aiJudge: boolean;
   scene: Scene;
   topicName: string;
   me: Person;
@@ -162,7 +170,7 @@ export function isMyTurnIndex(detail: Pick<RoleplayDetail, "iAmA">, turnIndex: n
 export async function fetchRoleplay(supabase: Client, id: string, myId: string): Promise<RoleplayDetail | null> {
   const { data: r, error } = await supabase
     .from("roleplays")
-    .select(`id, status, user_a, user_b, current_turn_user, finished_at, ended_by, scenes(${SCENE_COLUMNS}, topics(name))`)
+    .select(`id, status, user_a, user_b, current_turn_user, finished_at, ended_by, ai_judge, scenes(${SCENE_COLUMNS}, topics(name))`)
     .eq("id", id)
     .maybeSingle();
   if (error) throw new Error("Could not load this roleplay.");
@@ -198,6 +206,7 @@ export async function fetchRoleplay(supabase: Client, id: string, myId: string):
     currentTurnUser: r.current_turn_user,
     finishedAt: r.finished_at,
     endedByPartner: r.ended_by === partnerId,
+    aiJudge: r.ai_judge,
     scene,
     topicName: r.scenes.topics?.name ?? "",
     me: { id: myId, displayName: nameOf(myId) },
@@ -221,10 +230,30 @@ export async function fetchRoleplay(supabase: Client, id: string, myId: string):
 
 export type InviteResult = { ok: true; id: string } | { ok: false; reason: "too_many" | "failed" };
 
-export async function inviteToRoleplay(supabase: Client, sceneId: number, friendId: string): Promise<InviteResult> {
-  const { data, error } = await supabase.rpc("invite_to_roleplay", { p_scene_id: sceneId, p_friend_id: friendId });
+/** `aiJudge` only for debates (the database refuses it on other scenes). */
+export async function inviteToRoleplay(
+  supabase: Client,
+  sceneId: number,
+  friendId: string,
+  aiJudge = false,
+): Promise<InviteResult> {
+  const { data, error } = await supabase.rpc("invite_to_roleplay", {
+    p_scene_id: sceneId,
+    p_friend_id: friendId,
+    p_ai_judge: aiJudge,
+  });
   if (error) return { ok: false, reason: error.hint === "too_many" ? "too_many" : "failed" };
   return { ok: true, id: data.id };
+}
+
+/**
+ * Whether an invite has the AI judge on, read from the database (never from what the screen was
+ * handed), so the friend always sees the real setting before accepting.
+ */
+export async function fetchAiJudge(supabase: Client, roleplayId: string): Promise<boolean> {
+  const { data, error } = await supabase.from("roleplays").select("ai_judge").eq("id", roleplayId).single();
+  if (error) throw new Error("Could not load the invite.");
+  return data.ai_judge;
 }
 
 /** The invited friend accepts (the scene starts, inviter speaks first) or declines. */

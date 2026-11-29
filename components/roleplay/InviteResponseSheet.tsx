@@ -3,7 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { firstName } from "@/lib/friends";
-import { fetchScene, respondToRoleplay, type Scene } from "@/lib/roleplay";
+import { fetchAiJudge, fetchScene, respondToRoleplay, type Scene } from "@/lib/roleplay";
+import { AiJudgeNote } from "@/components/roleplay/AiJudge";
 import { createClient } from "@/lib/supabase/client";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { Button } from "@/components/ui/Button";
@@ -43,6 +44,11 @@ function Body({ invite, onDeclined, onClose }: { invite: InviteToAnswer; onDecli
   const [confirmDecline, setConfirmDecline] = useState(false);
   const [pending, setPending] = useState<"accept" | "decline" | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Accepting a debate with the AI judge on is the friend's consent, so Accept waits until the
+  // real setting has been read from the database and shown.
+  const [aiJudge, setAiJudge] = useState<boolean | null>(null);
+  const [aiJudgeError, setAiJudgeError] = useState(false);
+  const [aiJudgeAttempt, setAiJudgeAttempt] = useState(0);
   const name = firstName(invite.partnerName);
 
   useEffect(() => {
@@ -55,6 +61,20 @@ function Body({ invite, onDeclined, onClose }: { invite: InviteToAnswer; onDecli
       cancelled = true;
     };
   }, [invite.scene, invite.sceneId]);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchAiJudge(createClient(), invite.roleplayId)
+      .then((on) => {
+        if (cancelled) return;
+        setAiJudge(on);
+        setAiJudgeError(false);
+      })
+      .catch(() => !cancelled && setAiJudgeError(true));
+    return () => {
+      cancelled = true;
+    };
+  }, [invite.roleplayId, aiJudgeAttempt]);
 
   async function answer(accept: boolean) {
     setPending(accept ? "accept" : "decline");
@@ -99,13 +119,17 @@ function Body({ invite, onDeclined, onClose }: { invite: InviteToAnswer; onDecli
     );
   }
 
+  const isDebate = scene?.kind === "debate";
+
   return (
     <div className="flex flex-col gap-lg">
-      <p className="text-body-md text-body">{name} invited you to act out this scene.</p>
+      <p className="text-body-md text-body">
+        {name} invited you to {isDebate ? "a debate" : "act out this scene"}.
+      </p>
       {scene ? (
         <div className="flex flex-col gap-md">
           <div>
-            <p className="text-micro-label uppercase text-muted">Your role</p>
+            <p className="text-micro-label uppercase text-muted">{isDebate ? "Your side" : "Your role"}</p>
             <p className="mt-xxs text-title-md text-ink">{scene.roleB}</p>
             <p className="mt-xxs text-body-md text-body">{scene.roleBBrief}</p>
           </div>
@@ -114,7 +138,8 @@ function Body({ invite, onDeclined, onClose }: { invite: InviteToAnswer; onDecli
             <p className="mt-xxs text-body-md text-body">{scene.goal}</p>
           </div>
           <p className="text-body-sm text-muted">
-            {name} is the {scene.roleA.toLowerCase()} and speaks first. {scene.turnsPerRole} turns each.
+            {isDebate ? `${name} is on ${scene.roleA}` : `${name} is the ${scene.roleA.toLowerCase()}`} and speaks first.{" "}
+            {scene.turnsPerRole} turns each.
           </p>
         </div>
       ) : loadError ? (
@@ -126,9 +151,31 @@ function Body({ invite, onDeclined, onClose }: { invite: InviteToAnswer; onDecli
           <Skeleton className="h-[48px] w-full" />
         </div>
       )}
+      {aiJudge && (
+        <section aria-label="AI judge is on" className="flex flex-col gap-xs">
+          <p className="text-micro-label uppercase text-muted">AI judge is on</p>
+          <AiJudgeNote />
+          <p className="text-body-sm text-muted">By accepting, you agree to this. If you don&apos;t want it, decline.</p>
+        </section>
+      )}
+      {aiJudgeError && (
+        <ErrorBanner
+          action={
+            <Button variant="tertiary" className="-ml-sm" onClick={() => setAiJudgeAttempt((n) => n + 1)}>
+              Try again
+            </Button>
+          }
+        >
+          We couldn&apos;t load the invite details. Check your connection.
+        </ErrorBanner>
+      )}
       {error && <ErrorBanner>{error}</ErrorBanner>}
       <div className="flex flex-col gap-sm">
-        <Button pending={pending === "accept"} disabled={pending !== null} onClick={() => void answer(true)}>
+        <Button
+          pending={pending === "accept"}
+          disabled={pending !== null || aiJudge === null}
+          onClick={() => void answer(true)}
+        >
           Accept
         </Button>
         <Button variant="destructive" disabled={pending !== null} onClick={() => setConfirmDecline(true)}>
