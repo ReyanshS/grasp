@@ -7,6 +7,8 @@ import type { SavedRecording } from "@/lib/recordings";
 import type { QueuedRecordingSummary } from "@/lib/upload-queue";
 import { useLocalBlobUrl } from "@/hooks/useLocalBlobUrl";
 import { usePendingRecordings } from "@/hooks/usePendingRecordings";
+import { useBackfillPeaks } from "@/hooks/useBackfillPeaks";
+import { PLACEHOLDER_PEAKS } from "@/lib/peaks";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { formatDuration, formatLocalDate } from "@/lib/format";
 import { stopPlayback } from "@/lib/audio-manager";
@@ -35,6 +37,12 @@ function fromQueue(item: QueuedRecordingSummary): Tile {
   };
 }
 
+function tilePeaks(tile: Tile, backfilled: ReadonlyMap<string, number[] | "failed">): readonly number[] {
+  if (tile.peaks) return tile.peaks;
+  const measured = backfilled.get(tile.id);
+  return Array.isArray(measured) ? measured : PLACEHOLDER_PEAKS;
+}
+
 /** 3-column grid of past recordings. Tap a tile for a sheet with the prompt and player. */
 export function RecordingGrid({ recordings }: { recordings: readonly SavedRecording[] }) {
   const [openId, setOpenId] = useState<string | null>(null);
@@ -42,6 +50,8 @@ export function RecordingGrid({ recordings }: { recordings: readonly SavedRecord
   const tiles: Tile[] = [...(pending ?? []).map(fromQueue), ...recordings.map((r) => ({ ...r, pending: false }))];
   const open = tiles.find((r) => r.id === openId) ?? null;
   const localSrc = useLocalBlobUrl(open?.pending ? open.id : null);
+  // Clips saved before waveforms existed: measure them here and save the result.
+  const backfilled = useBackfillPeaks(tiles.filter((t) => !t.peaks && !t.pending).map((t) => ({ id: t.id, src: t.src })));
 
   if (tiles.length === 0 && pending === null) {
     return (
@@ -85,22 +95,17 @@ export function RecordingGrid({ recordings }: { recordings: readonly SavedRecord
               className="relative flex aspect-square w-full items-center justify-center rounded-sm bg-surface-soft active:bg-surface-strong"
             >
               <span className="absolute top-sm left-sm text-caption-sm text-ink">{formatLocalDate(rec.localDate)}</span>
-              {rec.peaks ? (
-                <Waveform peaks={rec.peaks} bars={16} className="h-[40px] text-muted" />
-              ) : (
-                <Play aria-hidden size={22} strokeWidth={1.75} className="text-muted" />
-              )}
+              {/* Real bars, or a neutral placeholder while measuring / if the file can't be decoded. */}
+              <Waveform peaks={tilePeaks(rec, backfilled)} bars={16} className="h-[40px] text-muted" />
               <span className="absolute bottom-sm left-sm text-caption-sm text-muted tabular-nums">
                 {formatDuration(rec.durationMs)}
               </span>
-              {rec.peaks && (
-                <Play
-                  aria-hidden
-                  size={14}
-                  strokeWidth={1.75}
-                  className="absolute right-sm bottom-sm fill-current text-muted"
-                />
-              )}
+              <Play
+                aria-hidden
+                size={14}
+                strokeWidth={1.75}
+                className="absolute right-sm bottom-sm fill-current text-muted"
+              />
             </button>
           </li>
         ))}

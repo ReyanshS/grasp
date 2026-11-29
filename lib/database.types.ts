@@ -649,6 +649,10 @@ export type Database = {
           username: string
         }[]
       }
+      fill_recording_peaks: {
+        Args: { p_id: string; p_peaks: number[] }
+        Returns: boolean
+      }
       friend_overview: {
         Args: { p_local_date: string }
         Returns: {

@@ -759,7 +759,7 @@ After stopping, the same screen shows an inline player plus `button-secondary` "
 
 **`stat-group`**: Profile stats in a 3-column row with a number in `display-sm` over a muted caption-sm label: Streak, Recordings, Friends.
 
-**`recording-grid-tile`**: a square surface-soft tile with the date (caption-sm) in the top-left, the duration bottom-left, and a static waveform thumbnail centered in muted (16 bars, 3px wide, 2px gaps, fully rounded, 40px tall, 3px minimum) with a small filled `Play` glyph bottom-right. Clips saved before waveforms existed show a centered `Play` glyph instead. Tapping it opens a bottom sheet with the prompt and player.
+**`recording-grid-tile`**: a square surface-soft tile with the date (caption-sm) in the top-left, the duration bottom-left, and a static waveform thumbnail centered in muted (16 bars, 3px wide, 2px gaps, fully rounded, 40px tall, 3px minimum) with a small filled `Play` glyph bottom-right. Clips saved before waveforms existed get their waveform measured on the owner's phone the first time the grid shows them (then saved). While measuring, or if the file can't be decoded, the tile shows a fixed neutral placeholder waveform in the same style, so every tile has the same layout. Tapping it opens a bottom sheet with the prompt and player.
 
 ### Forms
 
