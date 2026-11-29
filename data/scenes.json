@@ -1,0 +1,278 @@
+{
+  "topics": [
+    { "name": "Food", "icon": "Utensils" },
+    { "name": "School", "icon": "School" },
+    { "name": "Shopping", "icon": "ShoppingBag" },
+    { "name": "Travel", "icon": "Plane" },
+    { "name": "Making friends", "icon": "Handshake" },
+    { "name": "Health", "icon": "HeartPulse" },
+    { "name": "Free time", "icon": "Gamepad2" },
+    { "name": "Emergencies", "icon": "Siren" }
+  ],
+  "scenes": [
+    {
+      "topic": "Food",
+      "title": "Lunch at a café",
+      "level": "A2",
+      "role_a": "Customer",
+      "role_a_brief": "You are hungry and you have $10. Ask what is good today, then order one meal and one drink.",
+      "role_b": "Server",
+      "role_b_brief": "Greet the customer and suggest today's special. Answer their questions, take the order and tell them the price.",
+      "goal": "Order a meal and a drink for $10 or less.",
+      "turns_per_role": 4
+    },
+    {
+      "topic": "Food",
+      "title": "Cooking dinner together",
+      "level": "B1",
+      "role_a": "Exchange student",
+      "role_a_brief": "You want to cook a dish from your home country for your host family this weekend. Explain the dish and what you need to buy.",
+      "role_b": "Host sibling",
+      "role_b_brief": "You are excited to help. Ask about ingredients you don't know, and suggest where to buy them or what to use instead.",
+      "goal": "Agree on one dish and a shopping list with at least four things.",
+      "turns_per_role": 4
+    },
+    {
+      "topic": "Food",
+      "title": "The wrong order",
+      "level": "B2",
+      "role_a": "Customer",
+      "role_a_brief": "The server brought the wrong dish, and it might have nuts in it. You are allergic to nuts. Explain the problem politely but clearly.",
+      "role_b": "Server",
+      "role_b_brief": "Apologize for the mistake. Ask questions about the allergy, check with the kitchen, and offer a safe solution.",
+      "goal": "Get the right meal and make sure it is safe to eat.",
+      "turns_per_role": 4
+    },
+    {
+      "topic": "School",
+      "title": "Finding your classroom",
+      "level": "A2",
+      "role_a": "New student",
+      "role_a_brief": "It is your first day and you are lost. Your science class is in room 214. Ask someone in the hallway for help.",
+      "role_b": "Student in the hallway",
+      "role_b_brief": "Give clear directions to room 214. Be friendly and ask the new student a question or two about themselves.",
+      "goal": "Learn how to get to room 214.",
+      "turns_per_role": 4
+    },
+    {
+      "topic": "School",
+      "title": "Group project plan",
+      "level": "B1",
+      "role_a": "Classmate",
+      "role_a_brief": "You and your partner have a history presentation due on Friday. Suggest how to split the work and when to meet.",
+      "role_b": "Classmate",
+      "role_b_brief": "You have sports practice on Wednesday after school. Say which parts you'd like to do and suggest a better time to meet.",
+      "goal": "Agree who does what, and when you will meet.",
+      "turns_per_role": 4
+    },
+    {
+      "topic": "School",
+      "title": "Asking for more time",
+      "level": "B2",
+      "role_a": "Student",
+      "role_a_brief": "You were sick for three days and missed the deadline for an essay. Ask your teacher for more time and explain your plan.",
+      "role_b": "Teacher",
+      "role_b_brief": "You are fair, but you want to understand what happened and how much work is already done before you agree.",
+      "goal": "Agree on a new due date.",
+      "turns_per_role": 4
+    },
+    {
+      "topic": "Shopping",
+      "title": "Buying a charger",
+      "level": "A2",
+      "role_a": "Customer",
+      "role_a_brief": "Your phone charger broke. Ask for a new one, ask about the price, and choose one.",
+      "role_b": "Shop assistant",
+      "role_b_brief": "Ask what kind of phone the customer has. Describe two chargers: a cheap one and a fast one.",
+      "goal": "Buy the right charger.",
+      "turns_per_role": 4
+    },
+    {
+      "topic": "Shopping",
+      "title": "Returning a sweater",
+      "level": "B1",
+      "role_a": "Customer",
+      "role_a_brief": "You bought a sweater last week, but it is too small. You have the receipt. Ask to return it.",
+      "role_b": "Store clerk",
+      "role_b_brief": "Explain the store's rules: refunds within 14 days with a receipt, or an exchange. Help the customer choose.",
+      "goal": "Get an exchange or a refund.",
+      "turns_per_role": 4
+    },
+    {
+      "topic": "Shopping",
+      "title": "A gift for your host mom",
+      "level": "B2",
+      "role_a": "Shopper",
+      "role_a_brief": "Your host mom's birthday is on Sunday. You have $30, but you're not sure what she likes. Ask your friend for ideas.",
+      "role_b": "Friend",
+      "role_b_brief": "You know her well. Share ideas and opinions, and say why one of the shopper's ideas might not be a good choice.",
+      "goal": "Choose a gift together.",
+      "turns_per_role": 4
+    },
+    {
+      "topic": "Travel",
+      "title": "Buying a train ticket",
+      "level": "A2",
+      "role_a": "Traveler",
+      "role_a_brief": "You want to go downtown today and come back this evening. Buy a ticket and ask when the next train leaves.",
+      "role_b": "Ticket agent",
+      "role_b_brief": "Ask if they want one-way or round trip, and whether they are a student. Tell them the price and the train times.",
+      "goal": "Buy a ticket and learn when the train leaves.",
+      "turns_per_role": 4
+    },
+    {
+      "topic": "Travel",
+      "title": "Missed the bus",
+      "level": "B1",
+      "role_a": "Student",
+      "role_a_brief": "You just missed the school bus. Call your host parent, explain what happened and ask for help.",
+      "role_b": "Host parent",
+      "role_b_brief": "You are busy at work and can't leave right now. Talk through other ways to get to school safely.",
+      "goal": "Agree on how you will get to school.",
+      "turns_per_role": 4
+    },
+    {
+      "topic": "Travel",
+      "title": "Lost luggage",
+      "level": "B2",
+      "role_a": "Passenger",
+      "role_a_brief": "You just landed, but your suitcase didn't come out. Explain the problem and describe your bag in detail.",
+      "role_b": "Airline agent",
+      "role_b_brief": "Ask for the flight and a description of the bag. Explain what happens next and when it might arrive.",
+      "goal": "Report the bag and find out when it will arrive.",
+      "turns_per_role": 4
+    },
+    {
+      "topic": "Making friends",
+      "title": "New seat at lunch",
+      "level": "A2",
+      "role_a": "Exchange student",
+      "role_a_brief": "You sit down at lunch next to someone you don't know. Say hello, introduce yourself and ask a question.",
+      "role_b": "Student",
+      "role_b_brief": "You are friendly and curious. Ask about the student's home country and tell them something about yourself.",
+      "goal": "Learn three things about each other.",
+      "turns_per_role": 4
+    },
+    {
+      "topic": "Making friends",
+      "title": "Joining a club",
+      "level": "B1",
+      "role_a": "Student",
+      "role_a_brief": "You saw a poster for the robotics club. Ask a member what the club does, when it meets, and if beginners can join.",
+      "role_b": "Club member",
+      "role_b_brief": "You love the club. Explain what you do, when you meet, and invite the student to the next meeting.",
+      "goal": "Decide if you will go to the next meeting.",
+      "turns_per_role": 4
+    },
+    {
+      "topic": "Making friends",
+      "title": "Weekend plans",
+      "level": "B2",
+      "role_a": "Friend",
+      "role_a_brief": "You want to hang out on Saturday. Suggest a plan and try to get your friend excited about it.",
+      "role_b": "Friend",
+      "role_b_brief": "You have a family event on Saturday morning and not much money this week. Suggest changes to the plan.",
+      "goal": "Agree on a time, a place and an activity.",
+      "turns_per_role": 4
+    },
+    {
+      "topic": "Health",
+      "title": "At the school nurse",
+      "level": "A2",
+      "role_a": "Student",
+      "role_a_brief": "You have a headache and you feel very tired. Go to the nurse and explain how you feel.",
+      "role_b": "School nurse",
+      "role_b_brief": "Ask when it started, if they slept and ate, and how bad it is. Then give simple advice.",
+      "goal": "Explain how you feel and get advice.",
+      "turns_per_role": 4
+    },
+    {
+      "topic": "Health",
+      "title": "Booking a doctor visit",
+      "level": "B1",
+      "role_a": "Student",
+      "role_a_brief": "You have had a sore throat for three days. Call the clinic to make an appointment. You have class until 3 pm.",
+      "role_b": "Clinic receptionist",
+      "role_b_brief": "Ask what the problem is and how long it has lasted. Offer a few times, including one that is a bit difficult.",
+      "goal": "Book a time that fits your schedule.",
+      "turns_per_role": 4
+    },
+    {
+      "topic": "Health",
+      "title": "At the pharmacy",
+      "level": "B2",
+      "role_a": "Customer",
+      "role_a_brief": "You have a bad cold and want medicine. You already take allergy pills every day. Describe your symptoms.",
+      "role_b": "Pharmacist",
+      "role_b_brief": "Ask about symptoms and other medicine. Recommend something safe and explain how and when to take it.",
+      "goal": "Get the right medicine and know how to take it.",
+      "turns_per_role": 4
+    },
+    {
+      "topic": "Free time",
+      "title": "Choosing a movie",
+      "level": "A2",
+      "role_a": "Friend",
+      "role_a_brief": "You want to watch a movie together tonight. Suggest a few movies and say why you like them.",
+      "role_b": "Friend",
+      "role_b_brief": "You really don't like scary movies. Say what kinds of movies you like and suggest one.",
+      "goal": "Pick one movie together.",
+      "turns_per_role": 4
+    },
+    {
+      "topic": "Free time",
+      "title": "Teach me your game",
+      "level": "B1",
+      "role_a": "Student",
+      "role_a_brief": "Teach your friend a game or sport that is popular in your home country. Explain the rules step by step.",
+      "role_b": "Friend",
+      "role_b_brief": "You have never played this game. Ask questions whenever something isn't clear, then repeat the rules back.",
+      "goal": "Your friend can explain the rules back to you.",
+      "turns_per_role": 4
+    },
+    {
+      "topic": "Free time",
+      "title": "Try my hobby",
+      "level": "B2",
+      "role_a": "Bored friend",
+      "role_a_brief": "Your weekends feel boring, but you're not sure about new hobbies. Ask questions and share your doubts.",
+      "role_b": "Friend with a hobby",
+      "role_b_brief": "You love your hobby. Explain why it's fun, answer every doubt, and suggest an easy way to try it.",
+      "goal": "Agree to try the hobby once, with a plan.",
+      "turns_per_role": 4
+    },
+    {
+      "topic": "Emergencies",
+      "title": "Lost phone at the mall",
+      "level": "A2",
+      "role_a": "Student",
+      "role_a_brief": "You can't find your phone at the mall. Go to the information desk and ask for help.",
+      "role_b": "Information desk staff",
+      "role_b_brief": "Ask what the phone looks like and where they last had it. Explain what they should do next.",
+      "goal": "Describe your phone and learn what to do next.",
+      "turns_per_role": 4
+    },
+    {
+      "topic": "Emergencies",
+      "title": "Calling for help",
+      "level": "B1",
+      "role_a": "Witness",
+      "role_a_brief": "Your friend fell off a bike in the park and hurt their arm. Call emergency services and explain what happened.",
+      "role_b": "Emergency dispatcher",
+      "role_b_brief": "Stay calm. Ask where they are, what happened and if the friend is awake. Tell them what to do while they wait.",
+      "goal": "Give the location and describe the injury clearly.",
+      "turns_per_role": 4
+    },
+    {
+      "topic": "Emergencies",
+      "title": "Power cut in a storm",
+      "level": "B2",
+      "role_a": "Exchange student",
+      "role_a_brief": "A storm knocked out the power and your host family is away until tonight. Call the neighbor and explain the situation.",
+      "role_b": "Neighbor",
+      "role_b_brief": "Stay calm and ask questions about the house and how they feel. Give clear safety advice and offer to help.",
+      "goal": "Make a safe plan until your host family is back.",
+      "turns_per_role": 4
+    }
+  ]
+}

@@ -1,19 +1,31 @@
-import { Theater } from "lucide-react";
-import { EmptyState } from "@/components/EmptyState";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Plus } from "lucide-react";
 import { LargeTitle } from "@/components/LargeTitle";
 import { TopBar } from "@/components/TopBar";
+import { InboxScreen } from "@/components/roleplay/InboxScreen";
 
-// Placeholder. The inbox (Your turn / Waiting / Finished) comes with the roleplay feature.
+export const metadata: Metadata = { title: "Roleplay · Grasp" };
+
+/** Roleplay inbox: Your turn / Waiting / Finished, kept live with Realtime. */
 export default function RoleplayPage() {
   return (
     <>
-      <TopBar title="Roleplay" titleOnScroll />
-      <LargeTitle>Roleplay</LargeTitle>
-      <EmptyState
-        icon={Theater}
-        title="Nothing to answer right now"
-        body="Pick a scene and invite a friend to act it out with you."
+      <TopBar
+        title="Roleplay"
+        titleOnScroll
+        right={
+          <Link
+            href="/roleplay/new"
+            aria-label="Start a roleplay"
+            className="flex size-touch-min items-center justify-center rounded-full bg-surface-strong text-ink active:opacity-70"
+          >
+            <Plus aria-hidden size={24} strokeWidth={1.75} />
+          </Link>
+        }
       />
+      <LargeTitle>Roleplay</LargeTitle>
+      <InboxScreen />
     </>
   );
 }

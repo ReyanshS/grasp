@@ -6,7 +6,7 @@ import { AlertCircle, Clock, Mic } from "lucide-react";
 import { retryUploads, useQueuedItems } from "@/hooks/useUploadQueue";
 import { useLocalBlobUrl } from "@/hooks/useLocalBlobUrl";
 import type { SavedRecording } from "@/lib/recordings";
-import type { QueueSummary } from "@/lib/upload-queue";
+import { isQueuedRecording, type QueuedRecordingSummary } from "@/lib/upload-queue";
 import { formatLocalDate } from "@/lib/format";
 import { AudioPlayer } from "@/components/audio/AudioPlayer";
 import { EmptyState } from "@/components/EmptyState";
@@ -23,7 +23,7 @@ function Row({ date, prompt, children }: { date: string; prompt: string; childre
   );
 }
 
-function PendingRow({ item }: { item: QueueSummary }) {
+function PendingRow({ item }: { item: QueuedRecordingSummary }) {
   const src = useLocalBlobUrl(item.id);
   const [retrying, setRetrying] = useState(false);
   const failed = item.attempts > 0;
@@ -57,7 +57,7 @@ function PendingRow({ item }: { item: QueueSummary }) {
 export function HistoryList({ recordings }: { recordings: readonly SavedRecording[] }) {
   const queued = useQueuedItems() ?? [];
   const savedIds = new Set(recordings.map((r) => r.id));
-  const pending = queued.filter((item) => !savedIds.has(item.id));
+  const pending = queued.filter(isQueuedRecording).filter((item) => !savedIds.has(item.id));
 
   if (pending.length === 0 && recordings.length === 0) {
     return (

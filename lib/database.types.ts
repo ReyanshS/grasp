@@ -258,6 +258,8 @@ export type Database = {
         Row: {
           created_at: string
           current_turn_user: string | null
+          end_seen: boolean
+          ended_by: string | null
           finished_at: string | null
           id: string
           scene_id: number
@@ -268,6 +270,8 @@ export type Database = {
         Insert: {
           created_at?: string
           current_turn_user?: string | null
+          end_seen?: boolean
+          ended_by?: string | null
           finished_at?: string | null
           id?: string
           scene_id: number
@@ -278,6 +282,8 @@ export type Database = {
         Update: {
           created_at?: string
           current_turn_user?: string | null
+          end_seen?: boolean
+          ended_by?: string | null
           finished_at?: string | null
           id?: string
           scene_id?: number
@@ -286,6 +292,13 @@ export type Database = {
           user_b?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "roleplays_ended_by_fkey"
+            columns: ["ended_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "roleplays_current_turn_user_fkey"
             columns: ["current_turn_user"]
@@ -386,9 +399,17 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      acknowledge_roleplay_end: {
+        Args: { roleplay_id: string }
+        Returns: undefined
+      }
       are_friends: { Args: { a: string; b: string }; Returns: boolean }
       assert_plausible_local_date: {
         Args: { p_local_date: string }
+        Returns: undefined
+      }
+      cancel_roleplay_invite: {
+        Args: { roleplay_id: string }
         Returns: undefined
       }
       daily_prompt: {
@@ -406,6 +427,8 @@ export type Database = {
         Returns: {
           created_at: string
           current_turn_user: string | null
+          end_seen: boolean
+          ended_by: string | null
           finished_at: string | null
           id: string
           scene_id: number
@@ -433,6 +456,27 @@ export type Database = {
         }[]
       }
       friend_relation: { Args: { p_other: string }; Returns: string }
+      invite_to_roleplay: {
+        Args: { p_friend_id: string; p_scene_id: number }
+        Returns: {
+          created_at: string
+          current_turn_user: string | null
+          end_seen: boolean
+          ended_by: string | null
+          finished_at: string | null
+          id: string
+          scene_id: number
+          status: Database["public"]["Enums"]["roleplay_status"]
+          user_a: string
+          user_b: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "roleplays"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       is_my_turn: { Args: { roleplay_id: string }; Returns: boolean }
       is_roleplay_participant: {
         Args: { roleplay_id: string }
@@ -461,6 +505,14 @@ export type Database = {
         Returns: {
           active_today: boolean
           days: number
+        }[]
+      }
+      my_unseen_endings: {
+        Args: never
+        Returns: {
+          id: string
+          partner_name: string
+          scene_title: string
         }[]
       }
       normalize_username: { Args: { p_username: string }; Returns: string }
@@ -510,6 +562,8 @@ export type Database = {
         Returns: {
           created_at: string
           current_turn_user: string | null
+          end_seen: boolean
+          ended_by: string | null
           finished_at: string | null
           id: string
           scene_id: number
@@ -524,6 +578,28 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      roleplay_inbox: {
+        Args: never
+        Returns: {
+          ended_by_partner: boolean
+          i_am_a: boolean
+          id: string
+          last_activity: string
+          level: Database["public"]["Enums"]["english_level"]
+          my_role: string
+          needs_me: boolean
+          partner_id: string
+          partner_name: string
+          scene_id: number
+          scene_title: string
+          status: Database["public"]["Enums"]["roleplay_status"]
+          topic_icon: string
+          topic_name: string
+          total_turns: number
+          turns_done: number
+        }[]
+      }
+      roleplay_needs_me_count: { Args: never; Returns: number }
       send_friend_request: { Args: { p_username: string }; Returns: string }
     }
     Enums: {

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { CircleUser, House, Theater, Users, type LucideIcon } from "lucide-react";
+import { useNeedsMeCount } from "@/hooks/useRoleplay";
 
 type Tab = {
   href: string;
@@ -23,12 +24,14 @@ function isActive(pathname: string, href: string): boolean {
 }
 
 type TabBarProps = {
-  /** Roleplays where it's the student's turn. The badge hides at 0. */
-  yourTurnCount: number;
+  /** Roleplays waiting on the student (their turn, or an invite to answer), from the server. The badge hides at 0. */
+  initialYourTurnCount: number;
 };
 
-export function TabBar({ yourTurnCount }: TabBarProps) {
+export function TabBar({ initialYourTurnCount }: TabBarProps) {
   const pathname = usePathname();
+  // Live: updates when a friend sends a turn or an invite, without a reload.
+  const yourTurnCount = useNeedsMeCount(initialYourTurnCount);
 
   return (
     <nav

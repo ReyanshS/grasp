@@ -7,6 +7,7 @@ import { useRecorder } from "@/hooks/useRecorder";
 import { retryUploads } from "@/hooks/useUploadQueue";
 import { stopPlayback } from "@/lib/audio-manager";
 import { formatDuration, localDateString } from "@/lib/format";
+import { noSubscribe, readExplained, rememberExplained } from "@/lib/mic-explained";
 import { enqueue, listQueue } from "@/lib/upload-queue";
 import { AudioPlayer } from "@/components/audio/AudioPlayer";
 import { LevelMeter } from "@/components/audio/LevelMeter";
@@ -22,23 +23,6 @@ const MIN_MS = 2_000;
 const FINAL_SECONDS_MS = 10_000;
 /** How long to wait for the upload before going back to Home. It keeps going in the background. */
 const UPLOAD_WAIT_MS = 8_000;
-
-const EXPLAINED_KEY = "grasp:mic-explained";
-const noSubscribe = () => () => {};
-function readExplained(): boolean {
-  try {
-    return localStorage.getItem(EXPLAINED_KEY) === "1";
-  } catch {
-    return false;
-  }
-}
-function rememberExplained() {
-  try {
-    localStorage.setItem(EXPLAINED_KEY, "1");
-  } catch {
-    // Not critical: the explainer just shows again next time.
-  }
-}
 
 type RecordScreenProps = {
   userId: string;

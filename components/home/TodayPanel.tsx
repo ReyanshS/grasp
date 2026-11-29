@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { fetchDailyPrompt, readCachedPrompt, rerollDailyPrompt, type DailyPrompt } from "@/lib/daily-prompt";
 import { localDateString } from "@/lib/format";
+import { isQueuedRecording } from "@/lib/upload-queue";
 import { useQueuedItems } from "@/hooks/useUploadQueue";
 import { useLocalBlobUrl } from "@/hooks/useLocalBlobUrl";
 import { RecordLink } from "@/components/audio/RecordButton";
@@ -28,7 +29,7 @@ export function TodayPanel() {
   const [rerollError, setRerollError] = useState<string | null>(null);
 
   const queued = useQueuedItems();
-  const queuedToday = queued?.find((item) => item.localDate === localDate) ?? null;
+  const queuedToday = queued?.filter(isQueuedRecording).find((item) => item.localDate === localDate) ?? null;
   const queuedSrc = useLocalBlobUrl(queuedToday?.id ?? null);
 
   const load = useCallback(async () => {

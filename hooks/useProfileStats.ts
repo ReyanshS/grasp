@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { localDateString } from "@/lib/format";
+import { isUploadable } from "@/lib/upload-queue";
 import { useQueuedItems } from "@/hooks/useUploadQueue";
 
 export type ProfileStats = {
@@ -83,7 +84,7 @@ export function useProfileStats(): ProfileStats | null {
   }, [load, queued?.length]);
 
   const base = server?.localDate === localDate ? server.stats : null;
-  const pending = queued ?? [];
+  const pending = (queued ?? []).filter(isUploadable);
   const queuedToday = pending.some((item) => item.localDate === localDate);
 
   if (!base) {

@@ -3,12 +3,13 @@
 import { useState } from "react";
 import { AlertCircle, CloudOff, UploadCloud } from "lucide-react";
 import { retryUploads, useOnline, useQueuedItems } from "@/hooks/useUploadQueue";
+import { isUploadable } from "@/lib/upload-queue";
 import { Button } from "@/components/ui/Button";
 
 /** Inline strip at the top of content for offline / waiting-to-upload states. */
 export function UploadStatusBanner() {
   const online = useOnline();
-  const items = useQueuedItems();
+  const items = useQueuedItems()?.filter(isUploadable);
   const [retrying, setRetrying] = useState(false);
   const waiting = items?.length ?? 0;
   const failed = items?.some((item) => item.attempts > 0) ?? false;

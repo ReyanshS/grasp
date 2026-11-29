@@ -12,15 +12,12 @@ import type { Database } from "@/lib/database.types";
  *
  * Every step is safe to retry: the id is generated on the device, so a repeated upload gets
  * "already exists" and a repeated insert gets a duplicate-key error, and both count as done.
- * `kind` leaves room for roleplay turns later.
+ * Daily recordings and roleplay turns share the queue (`kind`).
  */
 
-export type QueuedRecording = {
-  kind: "recording";
+type QueueBase = {
   id: string;
   userId: string;
-  promptId: number;
-  promptText: string;
   localDate: string;
   mimeType: string;
   durationMs: number;
@@ -32,10 +29,45 @@ export type QueuedRecording = {
   lastError?: string;
 };
 
-export type QueueItem = QueuedRecording;
+export type QueuedRecording = QueueBase & {
+  kind: "recording";
+  promptId: number;
+  promptText: string;
+};
+
+export type QueuedTurn = QueueBase & {
+  kind: "turn";
+  roleplayId: string;
+  /** The turn this answers (0-based). Sent only if it's still the next turn. */
+  turnIndex: number;
+  /**
+   * Can never be sent: the scene ended, or the turn was already answered.
+   * Kept on the phone (never deleted automatically) until the student deletes it.
+   */
+  blocked?: boolean;
+};
+
+export type QueueItem = QueuedRecording | QueuedTurn;
+
+type WithoutBlob<T> = T extends unknown ? Omit<T, "blob"> : never;
 
 /** What the UI needs (no Blob). */
-export type QueueSummary = Omit<QueueItem, "blob">;
+export type QueueSummary = WithoutBlob<QueueItem>;
+export type QueuedRecordingSummary = Omit<QueuedRecording, "blob">;
+export type QueuedTurnSummary = Omit<QueuedTurn, "blob">;
+
+export function isQueuedRecording(item: QueueSummary): item is QueuedRecordingSummary {
+  return item.kind === "recording";
+}
+
+export function isQueuedTurn(item: QueueSummary): item is QueuedTurnSummary {
+  return item.kind === "turn";
+}
+
+/** Items that will still upload (blocked turns never will). */
+export function isUploadable(item: QueueSummary): boolean {
+  return !(item.kind === "turn" && item.blocked);
+}
 
 let store: UseStore | null = null;
 function queueStore(): UseStore {
@@ -65,23 +97,15 @@ export function subscribeToQueue(listener: Listener): () => void {
 
 // ---------- reading / writing ----------
 
+function summarize(item: QueueItem): QueueSummary {
+  const summary: Partial<QueueItem> = { ...item };
+  delete summary.blob;
+  return summary as QueueSummary;
+}
+
 export async function listQueue(): Promise<QueueSummary[]> {
   const all = await entries<string, QueueItem>(queueStore());
-  return all
-    .map(([, item]): QueueSummary => ({
-      kind: item.kind,
-      id: item.id,
-      userId: item.userId,
-      promptId: item.promptId,
-      promptText: item.promptText,
-      localDate: item.localDate,
-      mimeType: item.mimeType,
-      durationMs: item.durationMs,
-      createdAt: item.createdAt,
-      attempts: item.attempts,
-      lastError: item.lastError,
-    }))
-    .sort((a, b) => b.createdAt - a.createdAt);
+  return all.map(([, item]) => summarize(item)).sort((a, b) => b.createdAt - a.createdAt);
 }
 
 export async function getQueuedBlob(id: string): Promise<Blob | undefined> {
@@ -89,11 +113,21 @@ export async function getQueuedBlob(id: string): Promise<Blob | undefined> {
 }
 
 /** Step 1: keep the recording on this device. Resolves once it's safely stored. */
-export async function enqueue(item: Omit<QueuedRecording, "attempts" | "createdAt">): Promise<void> {
+type WithoutBookkeeping<T> = T extends unknown ? Omit<T, "attempts" | "createdAt"> : never;
+type NewItem = WithoutBookkeeping<QueueItem>;
+
+export async function enqueue(item: NewItem): Promise<void> {
   if (item.blob.size === 0) throw new Error("Refusing to save an empty recording.");
-  await set(item.id, { ...item, attempts: 0, createdAt: Date.now() } satisfies QueueItem, queueStore());
+  const stored = { ...item, attempts: 0, createdAt: Date.now() } as QueueItem;
+  await set(item.id, stored, queueStore());
   // Ask the browser not to evict our storage (iOS can clear site data under pressure).
   void navigator.storage?.persist?.().catch(() => false);
+  notify();
+}
+
+/** The student chose to delete an item that can't be sent (a blocked turn). */
+export async function removeFromQueue(id: string): Promise<void> {
+  await del(id, queueStore());
   notify();
 }
 
@@ -136,6 +170,56 @@ async function uploadRecording(supabase: SupabaseClient<Database>, item: QueuedR
   if (insert.error && insert.error.code !== "23505") throw new Error(insert.error.message);
 }
 
+/** Thrown when a turn can never be sent. The item is kept and marked blocked. */
+class BlockedTurnError extends Error {}
+
+async function uploadTurn(supabase: SupabaseClient<Database>, item: QueuedTurn): Promise<void> {
+  const path = `${item.roleplayId}/${item.id}`;
+
+  // Already sent on an earlier attempt? Check first: after a successful insert the turn has moved
+  // to the partner, so a repeat upload or insert would be refused as "not your turn".
+  const existing = await supabase.from("roleplay_turns").select("id").eq("id", item.id).maybeSingle();
+  if (existing.error) throw new Error(existing.error.message);
+  if (existing.data) return;
+
+  // Still this student's turn, and still the same turn they recorded for?
+  const [roleplay, count] = await Promise.all([
+    supabase.from("roleplays").select("status, current_turn_user").eq("id", item.roleplayId).maybeSingle(),
+    supabase.from("roleplay_turns").select("id", { count: "exact", head: true }).eq("roleplay_id", item.roleplayId),
+  ]);
+  if (roleplay.error) throw new Error(roleplay.error.message);
+  if (count.error) throw new Error(count.error.message);
+  if (
+    !roleplay.data ||
+    roleplay.data.status !== "active" ||
+    roleplay.data.current_turn_user !== item.userId ||
+    count.count !== item.turnIndex
+  ) {
+    throw new BlockedTurnError("This scene has moved on, so the turn can't be sent.");
+  }
+
+  const upload = await supabase.storage
+    .from("roleplay-turns")
+    .upload(path, item.blob, { contentType: baseType(item.mimeType), upsert: false });
+  if (upload.error && !isAlreadyUploaded(upload.error as { message?: string; statusCode?: string; status?: number })) {
+    throw new Error(upload.error.message);
+  }
+
+  // RLS and the turn-order trigger check again here; the database has the final say.
+  const insert = await supabase.from("roleplay_turns").insert({
+    id: item.id,
+    roleplay_id: item.roleplayId,
+    speaker_id: item.userId,
+    turn_index: item.turnIndex,
+    storage_path: path,
+    mime_type: item.mimeType,
+    duration_ms: Math.max(1, Math.round(item.durationMs)),
+    local_date: item.localDate,
+    peaks: item.peaks?.length ? item.peaks : null,
+  });
+  if (insert.error && insert.error.code !== "23505") throw new Error(insert.error.message);
+}
+
 export type ProcessResult = { uploaded: number; remaining: number };
 
 let running: Promise<ProcessResult> | null = null;
@@ -170,19 +254,22 @@ async function processAll(supabase: SupabaseClient<Database>): Promise<ProcessRe
   let uploaded = 0;
   for (const [id, item] of all.sort(([, a], [, b]) => a.createdAt - b.createdAt)) {
     if (item.userId !== userId) continue;
+    if (item.kind === "turn" && item.blocked) continue;
     try {
-      await uploadRecording(supabase, item);
+      if (item.kind === "recording") await uploadRecording(supabase, item);
+      else await uploadTurn(supabase, item);
       await del(id, queueStore());
       uploaded++;
     } catch (error) {
-      await set(
-        id,
-        { ...item, attempts: item.attempts + 1, lastError: error instanceof Error ? error.message : String(error) },
-        queueStore(),
-      );
+      const lastError = error instanceof Error ? error.message : String(error);
+      const next: QueueItem =
+        item.kind === "turn" && error instanceof BlockedTurnError
+          ? { ...item, attempts: item.attempts + 1, lastError, blocked: true }
+          : { ...item, attempts: item.attempts + 1, lastError };
+      await set(id, next, queueStore());
     }
     notify();
   }
-  const remaining = (await entries(queueStore())).length;
+  const remaining = (await entries<string, QueueItem>(queueStore())).filter(([, item]) => isUploadable(item)).length;
   return { uploaded, remaining };
 }
