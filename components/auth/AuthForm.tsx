@@ -52,7 +52,7 @@ export function AuthForm({ mode, notice, next }: AuthFormProps) {
       <div className="flex flex-1 flex-col items-center justify-center px-lg py-section text-center">
         <MailCheck aria-hidden size={48} strokeWidth={1.75} className="text-muted" />
         <h1 className="mt-base text-display-lg text-ink">Check your email</h1>
-        <p className="mt-sm max-w-[40ch] text-body-md text-body">
+        <p className="mt-sm max-w-[40ch] text-body-md break-words text-body">
           We sent a link to {state.email}. Open it on this phone to finish signing up.
         </p>
       </div>

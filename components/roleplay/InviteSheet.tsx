@@ -137,7 +137,7 @@ function InviteBody({ scene }: { scene: Scene }) {
                     <p className="truncate text-title-md text-ink">{friend.displayName}</p>
                     <p className="truncate text-caption-sm text-muted">@{friend.username}</p>
                   </div>
-                  <span aria-hidden className="flex size-touch-min items-center justify-center text-ink">
+                  <span aria-hidden className="-mr-sm flex size-touch-min items-center justify-center text-ink">
                     {selected ? <CircleCheck size={24} strokeWidth={1.75} /> : <Circle size={24} strokeWidth={1.75} className="text-border-strong" />}
                   </span>
                 </li>

@@ -37,7 +37,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="en" className={figtree.variable}>
       <body>
         {/* Phone-width app column. On wide screens it sits centered on the desktop backdrop. */}
-        <div className="relative mx-auto flex min-h-dvh w-full max-w-app flex-col bg-canvas">{children}</div>
+        <div className="relative mx-auto flex min-h-dvh w-full max-w-app flex-col overflow-x-clip bg-canvas">{children}</div>
         {/* Uploads anything saved on this phone that hasn't reached the server yet. */}
         <UploadQueueRunner />
       </body>

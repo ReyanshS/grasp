@@ -41,7 +41,9 @@ export function FriendsRow({ state }: { state: FriendsState }) {
         )}
       </div>
       {/* Bleeds to the screen edges; py leaves room for the ring so it isn't clipped. */}
-      <ul className="scrollbar-none flex gap-base overflow-x-auto px-base py-xs">
+      {/* Insets on the inner list: end padding on a flex scroll container is dropped by Safari. */}
+      <div className="scrollbar-none overflow-x-auto">
+      <ul className="flex w-max gap-base px-base py-xs">
         <li className={ITEM}>
           <Link
             href="/friends?add=1"
@@ -99,6 +101,7 @@ export function FriendsRow({ state }: { state: FriendsState }) {
           </li>
         )}
       </ul>
+      </div>
     </section>
   );
 }

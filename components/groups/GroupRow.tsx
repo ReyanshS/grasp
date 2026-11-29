@@ -37,7 +37,7 @@ export function GroupRow({ group, onJoined }: { group: Group; onJoined: () => vo
         </span>
       </Link>
       {group.isMember ? (
-        <span className="flex min-h-touch-min shrink-0 items-center gap-xs px-sm text-caption-sm text-muted">
+        <span className="flex min-h-touch-min shrink-0 items-center gap-xs pl-sm text-caption-sm text-muted">
           <Check aria-hidden size={22} strokeWidth={1.75} />
           Joined
         </span>

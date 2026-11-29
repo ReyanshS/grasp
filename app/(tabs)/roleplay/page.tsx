@@ -11,20 +11,21 @@ export const metadata: Metadata = { title: "Roleplay · Grasp" };
 export default function RoleplayPage() {
   return (
     <>
-      <TopBar
-        title="Roleplay"
-        titleOnScroll
-        right={
+      <TopBar title="Roleplay" titleOnScroll />
+      {/* Same place as Home's streak pill: in the title row, at the 16px gutter. */}
+      <LargeTitle
+        trailing={
           <Link
             href="/roleplay/new"
             aria-label="Start a roleplay"
-            className="flex size-touch-min items-center justify-center rounded-full bg-surface-strong text-ink active:opacity-70"
+            className="flex size-touch-min shrink-0 items-center justify-center self-center rounded-full bg-surface-strong text-ink active:opacity-70"
           >
             <Plus aria-hidden size={24} strokeWidth={1.75} />
           </Link>
         }
-      />
-      <LargeTitle>Roleplay</LargeTitle>
+      >
+        Roleplay
+      </LargeTitle>
       <InboxScreen />
     </>
   );

@@ -94,7 +94,7 @@ export function OnboardingFlow() {
         )}
         <p className="text-micro-label uppercase text-muted">Step {step} of 2</p>
         {step === 1 ? (
-          <Button variant="tertiary" type="submit" formAction={logOut} formNoValidate data-logout>
+          <Button variant="tertiary" className="mr-xs" type="submit" formAction={logOut} formNoValidate data-logout>
             Log out
           </Button>
         ) : (

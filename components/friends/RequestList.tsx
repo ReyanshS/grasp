@@ -79,6 +79,7 @@ export function RequestList({ incoming, outgoing, onChanged }: RequestListProps)
                     </Button>
                     <Button
                       variant="tertiary"
+                      className="-mr-sm"
                       disabled={busyId !== null}
                       aria-label={`Decline ${person.displayName}`}
                       onClick={() =>
@@ -111,7 +112,7 @@ export function RequestList({ incoming, outgoing, onChanged }: RequestListProps)
                 <PersonInfo person={person} meta="Waiting for an answer" />
                 <Button
                   variant="tertiary"
-                  className="shrink-0"
+                  className="-mr-sm shrink-0"
                   pending={busyId === person.friendshipId}
                   disabled={busyId !== null && busyId !== person.friendshipId}
                   aria-label={`Cancel request to ${person.displayName}`}

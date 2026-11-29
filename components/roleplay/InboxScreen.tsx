@@ -143,11 +143,9 @@ function InboxRow({ item, onAnswer }: { item: InboxItem; onAnswer: () => void })
         <p className="truncate text-caption-sm text-muted">{meta(item)}</p>
       </div>
       {item.needsMe ? (
-        <span className="pr-sm">
-          <YourTurnTag />
-        </span>
+        <YourTurnTag />
       ) : (
-        <ChevronRight aria-hidden size={22} strokeWidth={1.75} className="mr-sm shrink-0 text-muted" />
+        <ChevronRight aria-hidden size={22} strokeWidth={1.75} className="shrink-0 text-muted" />
       )}
     </>
   );

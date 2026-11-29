@@ -12,7 +12,9 @@ type TopicChipsProps = {
 /** Horizontal row of topic pills. Selected = ink fill (never Ember). 40px chips, 44px hit area. */
 export function TopicChips({ topics, value, onChange }: TopicChipsProps) {
   return (
-    <div role="radiogroup" aria-label="Topic" className="scrollbar-none flex gap-sm overflow-x-auto px-base">
+    // The 16px insets sit on an inner row: end padding on a flex scroll container is dropped by Safari.
+    <div role="radiogroup" aria-label="Topic" className="scrollbar-none overflow-x-auto">
+      <div className="flex w-max gap-sm px-base">
       {topics.map((topic) => {
         const Icon = topicIcon(topic.icon);
         const selected = topic.id === value;
@@ -36,6 +38,7 @@ export function TopicChips({ topics, value, onChange }: TopicChipsProps) {
           </button>
         );
       })}
+      </div>
     </div>
   );
 }

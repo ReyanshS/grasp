@@ -40,7 +40,7 @@ export function FriendList({ friends, onChanged }: FriendListProps) {
               type="button"
               aria-label={`Options for ${friend.displayName}`}
               onClick={() => setSelected(friend)}
-              className="flex size-touch-min shrink-0 items-center justify-center rounded-full text-ink active:bg-surface-soft"
+              className="-mr-sm flex size-touch-min shrink-0 items-center justify-center rounded-full text-ink active:bg-surface-soft"
             >
               <Ellipsis aria-hidden size={24} strokeWidth={1.75} />
             </button>

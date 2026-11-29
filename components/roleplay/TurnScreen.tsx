@@ -120,7 +120,7 @@ export function TurnScreen({ initial }: { initial: RoleplayDetail }) {
         left={back}
         right={
           detail.status === "active" ? (
-            <Button variant="destructive" onClick={() => setSheet("end")}>
+            <Button variant="destructive" className="mr-xs" onClick={() => setSheet("end")}>
               End
             </Button>
           ) : undefined
