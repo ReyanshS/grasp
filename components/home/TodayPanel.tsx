@@ -57,13 +57,18 @@ export function TodayPanel() {
     }
 
     // Today's saved recording (latest), with a signed URL ready before anyone taps play.
+    // supabase-js retries a failed read for about 7 s; the placeholder card shows meanwhile.
     const { data, error } = await supabase
       .from("recordings")
       .select("id, duration_ms, storage_path, is_public, hidden_at, recording_groups(group_id, groups(name))")
       .eq("local_date", localDate)
       .order("created_at", { ascending: false })
       .limit(1)
-      .maybeSingle();
+      .maybeSingle()
+      .then(
+        (result) => result,
+        () => ({ data: null, error: true as const }),
+      );
     if (error) {
       // Unknown, not "not answered": show an error, never the record button.
       setSaved({ row: null, src: null, error: true, queueLen: forQueueLen });
