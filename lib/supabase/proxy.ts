@@ -3,8 +3,11 @@ import { NextResponse, type NextRequest } from "next/server";
 import type { Database } from "@/lib/database.types";
 import { getSupabaseEnv, type SupabaseEnv } from "@/lib/env";
 
-/** Pages a logged-out visitor may open. */
-const PUBLIC_PATHS = ["/login", "/signup", "/auth/"];
+/**
+ * Pages a logged-out visitor may open. API routes are listed too: they check the session themselves
+ * and answer 401 as JSON (a redirect to the login page would be an HTML response to a fetch).
+ */
+const PUBLIC_PATHS = ["/login", "/signup", "/auth/", "/api/"];
 /** Pages a logged-in student shouldn't see. */
 const LOGGED_OUT_ONLY = ["/login", "/signup"];
 

@@ -649,6 +649,7 @@ export type Database = {
           username: string
         }[]
       }
+      delete_my_account_data: { Args: never; Returns: undefined }
       fill_recording_peaks: {
         Args: { p_id: string; p_peaks: number[] }
         Returns: boolean

@@ -143,6 +143,17 @@ export async function removeFromQueue(id: string): Promise<void> {
   notify();
 }
 
+/** After an account is deleted: drop that account's unsent items from this phone (other accounts' stay). */
+export async function removeUserItems(userId: string): Promise<void> {
+  const all = await entries<string, QueueItem>(queueStore());
+  for (const [id, item] of all) {
+    if (item.userId !== userId) continue;
+    discarded.add(id);
+    await del(id, queueStore());
+  }
+  notify();
+}
+
 // ---------- uploading ----------
 
 /** "audio/mp4;codecs=mp4a.40.2" -> "audio/mp4". The bucket only accepts the base type. */

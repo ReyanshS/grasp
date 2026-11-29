@@ -2,17 +2,22 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { LogOut, Settings, ShieldCheck, UserPen } from "lucide-react";
+import { LogOut, Settings, ShieldCheck, Trash2, UserPen } from "lucide-react";
 import { logOut } from "@/lib/actions/auth";
+import { DeleteAccountSheet } from "@/components/profile/DeleteAccountSheet";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 
 // Focus ring drawn inside the row so the sheet's scroll area can't clip it.
-const ROW =
-  "flex min-h-touch-min w-full items-center gap-md rounded-sm py-md text-left text-title-sm text-ink active:opacity-70 focus-visible:-outline-offset-2";
+const ROW_BASE =
+  "flex min-h-touch-min w-full items-center gap-md rounded-sm py-md text-left text-title-sm active:opacity-70 focus-visible:-outline-offset-2";
+const ROW = `${ROW_BASE} text-ink`;
+// Destructive (error color), like the other destructive text actions.
+const DANGER_ROW = `${ROW_BASE} text-error`;
 
 /** Top-bar settings button and its sheet. */
 export function ProfileSettings() {
   const [open, setOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   return (
     <>
@@ -48,8 +53,24 @@ export function ProfileSettings() {
               </button>
             </form>
           </li>
+          <li>
+            <button
+              type="button"
+              className={DANGER_ROW}
+              aria-haspopup="dialog"
+              onClick={() => {
+                setOpen(false);
+                setDeleting(true);
+              }}
+            >
+              <Trash2 aria-hidden size={22} strokeWidth={1.75} />
+              Delete account
+            </button>
+          </li>
         </ul>
       </BottomSheet>
+
+      <DeleteAccountSheet open={deleting} onClose={() => setDeleting(false)} />
     </>
   );
 }

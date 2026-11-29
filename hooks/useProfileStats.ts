@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { localDateString } from "@/lib/format";
+import { onRecordingsChanged } from "@/lib/recordings";
 import { isUploadable, type QueueSummary } from "@/lib/upload-queue";
 import { useQueuedItems } from "@/hooks/useUploadQueue";
 
@@ -89,7 +90,12 @@ export function useProfileStats(): ProfileStats | null {
     void load();
     const onVisible = () => document.visibilityState === "visible" && void load();
     document.addEventListener("visibilitychange", onVisible);
-    return () => document.removeEventListener("visibilitychange", onVisible);
+    // A deleted recording can change the streak, best streak and time spoken.
+    const stopListening = onRecordingsChanged(() => void load());
+    return () => {
+      document.removeEventListener("visibilitychange", onVisible);
+      stopListening();
+    };
   }, [load, queueLen]);
 
   // Until the queue has loaded we can't tell what's waiting on the phone.

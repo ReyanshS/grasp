@@ -17,6 +17,8 @@ export type SavedRecording = {
   groupNames: string[];
   /** Hidden from everyone else after 3 reports. */
   hidden: boolean;
+  /** recordings/{user_id}/{id}: needed to delete the file. */
+  storagePath: string;
 };
 
 const SIGNED_URL_SECONDS = 600;
@@ -54,8 +56,37 @@ export async function loadMyRecordings(
       groupIds: row.recording_groups.map((g) => g.group_id),
       groupNames: row.recording_groups.map((g) => g.groups?.name ?? "").filter(Boolean),
       hidden: row.hidden_at !== null,
+      storagePath: row.storage_path,
     })),
     total: count ?? rows.length,
     error: false,
   };
+}
+
+/**
+ * Deletes one of my recordings: the audio file, then the row (which also removes its sharing,
+ * reports and feed entries). RLS allows both only for my own recording, so this can't touch anyone
+ * else's. Safe to retry: removing a file that's already gone is not an error.
+ */
+export async function deleteMyRecording(
+  supabase: SupabaseClient<Database>,
+  recording: { id: string; storagePath: string },
+): Promise<void> {
+  const file = await supabase.storage.from("recordings").remove([recording.storagePath]);
+  if (file.error) throw new Error("Couldn't delete the recording. Check your connection and try again.");
+  const row = await supabase.from("recordings").delete().eq("id", recording.id);
+  if (row.error) throw new Error("Couldn't delete the recording. Check your connection and try again.");
+  notifyRecordingsChanged();
+}
+
+const RECORDINGS_CHANGED = "grasp:recordings-changed";
+
+/** Tell open screens (streak, stats) that my recordings changed, so they fetch again. */
+export function notifyRecordingsChanged(): void {
+  if (typeof window !== "undefined") window.dispatchEvent(new Event(RECORDINGS_CHANGED));
+}
+
+export function onRecordingsChanged(listener: () => void): () => void {
+  window.addEventListener(RECORDINGS_CHANGED, listener);
+  return () => window.removeEventListener(RECORDINGS_CHANGED, listener);
 }

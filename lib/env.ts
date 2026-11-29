@@ -1,5 +1,5 @@
-// Only the publishable key (sb_publishable_...) is ever read here.
-// Secret keys must never be used in this app.
+// Only the publishable key (sb_publishable_...) is read here, and it's the only key in client code.
+// The one exception, server only: SUPABASE_SECRET_KEY in lib/supabase/admin.ts, for account deletion.
 
 export type SupabaseEnv = {
   url: string;

@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Mic, Play } from "lucide-react";
+import { Mic, Play, Trash2 } from "lucide-react";
 import type { SavedRecording } from "@/lib/recordings";
 import type { QueuedRecordingSummary } from "@/lib/upload-queue";
 import { useLocalBlobUrl } from "@/hooks/useLocalBlobUrl";
@@ -10,6 +11,9 @@ import { usePendingRecordings } from "@/hooks/usePendingRecordings";
 import { useBackfillPeaks } from "@/hooks/useBackfillPeaks";
 import { PLACEHOLDER_PEAKS } from "@/lib/peaks";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { Button } from "@/components/ui/Button";
+import { showToast } from "@/components/ui/Toast";
+import { DeleteRecordingConfirm } from "@/components/record/DeleteRecordingConfirm";
 import { formatDuration, formatLocalDate } from "@/lib/format";
 import { stopPlayback } from "@/lib/audio-manager";
 import { AudioPlayer } from "@/components/audio/AudioPlayer";
@@ -33,6 +37,7 @@ function fromQueue(item: QueuedRecordingSummary): Tile {
     groupIds: item.groupIds ?? [],
     groupNames: [],
     hidden: false,
+    storagePath: `${item.userId}/${item.id}`,
     pending: true,
   };
 }
@@ -45,9 +50,15 @@ function tilePeaks(tile: Tile, backfilled: ReadonlyMap<string, number[] | "faile
 
 /** 3-column grid of past recordings. Tap a tile for a sheet with the prompt and player. */
 export function RecordingGrid({ recordings }: { recordings: readonly SavedRecording[] }) {
+  const router = useRouter();
   const [openId, setOpenId] = useState<string | null>(null);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  // Deleted here: hidden right away, before the refreshed server list arrives.
+  const [deletedIds, setDeletedIds] = useState<ReadonlySet<string>>(() => new Set());
   const pending = usePendingRecordings(new Set(recordings.map((r) => r.id)));
-  const tiles: Tile[] = [...(pending ?? []).map(fromQueue), ...recordings.map((r) => ({ ...r, pending: false }))];
+  const tiles: Tile[] = [...(pending ?? []).map(fromQueue), ...recordings.map((r) => ({ ...r, pending: false }))].filter(
+    (t) => !deletedIds.has(t.id),
+  );
   const open = tiles.find((r) => r.id === openId) ?? null;
   const localSrc = useLocalBlobUrl(open?.pending ? open.id : null);
   // Clips saved before waveforms existed: measure them here and save the result.
@@ -90,7 +101,10 @@ export function RecordingGrid({ recordings }: { recordings: readonly SavedRecord
           <li key={rec.id}>
             <button
               type="button"
-              onClick={() => setOpenId(rec.id)}
+              onClick={() => {
+                setConfirmingDelete(false);
+                setOpenId(rec.id);
+              }}
               aria-label={`Recording from ${formatLocalDate(rec.localDate)}, ${formatDuration(rec.durationMs)}`}
               className="relative flex aspect-square w-full items-center justify-center rounded-sm bg-surface-soft active:bg-surface-strong"
             >
@@ -117,9 +131,33 @@ export function RecordingGrid({ recordings }: { recordings: readonly SavedRecord
           stopPlayback();
           setOpenId(null);
         }}
-        title={open ? formatLocalDate(open.localDate, { weekday: "long", month: "short", day: "numeric" }) : ""}
+        title={
+          !open
+            ? ""
+            : confirmingDelete
+              ? "Delete this recording?"
+              : formatLocalDate(open.localDate, { weekday: "long", month: "short", day: "numeric" })
+        }
       >
-        {open && (
+        {open && confirmingDelete && (
+          <DeleteRecordingConfirm
+            key={open.id}
+            recording={
+              open.pending
+                ? { kind: "queued", id: open.id }
+                : { kind: "saved", id: open.id, storagePath: open.storagePath, shared: open.isPublic || open.groupIds.length > 0 }
+            }
+            onCancel={() => setConfirmingDelete(false)}
+            onDeleted={(id) => {
+              setDeletedIds((current) => new Set(current).add(id));
+              setOpenId(null);
+              setConfirmingDelete(false);
+              showToast("Recording deleted.");
+              router.refresh();
+            }}
+          />
+        )}
+        {open && !confirmingDelete && (
           <>
             <p className="text-micro-label uppercase text-muted">Prompt</p>
             <p className="mt-xs text-display-sm text-ink">{open.promptText}</p>
@@ -142,6 +180,12 @@ export function RecordingGrid({ recordings }: { recordings: readonly SavedRecord
                   hidden={open.hidden}
                 />
               )}
+            </div>
+            <div className="mt-md -ml-sm">
+              <Button variant="destructive" onClick={() => setConfirmingDelete(true)}>
+                <Trash2 aria-hidden size={22} strokeWidth={1.75} />
+                Delete recording
+              </Button>
             </div>
           </>
         )}

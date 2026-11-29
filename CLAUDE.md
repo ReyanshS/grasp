@@ -124,7 +124,10 @@ Seed: 60+ prompts, all 8 topics, 3+ scenes per topic (from `/data/scenes.json`).
   `recordings/{user_id}/{recording_id}`, `roleplay-turns/{roleplay_id}/{turn_id}`.
   Policies mirror the table rules. Play audio with short-lived signed URLs.
 - Only the publishable key (`sb_publishable_...`) goes in client code. Never put a secret key
-  (`sb_secret_...`) or a legacy service_role key in the app, and never commit `.env.local`.
+  (`sb_secret_...`) or a legacy service_role key in client code, and never commit `.env.local`.
+  One server-only exception: `SUPABASE_SECRET_KEY` (no `NEXT_PUBLIC_` prefix), read only in
+  `lib/supabase/admin.ts` (`import "server-only"`) and used only by account deletion
+  (`app/api/account/route.ts`), with the user id taken from the verified session.
 - Sharing is opt-in per recording; the default is Only me. Feeds and profiles are for signed-in users only.
   Roleplay turns are never shared beyond the two participants.
 - Profiles show display name, username, level, streak and shared posts. Never expose user ids or private recordings.
