@@ -361,7 +361,7 @@ components:
     rounded: "{rounded.full}"
     size: 32px
   avatar-spoke-today-ring:
-    ring: "2px {colors.ink}, 2px {colors.canvas} gap"
+    ring: "2px {colors.accent}, 2px {colors.canvas} gap"
     rounded: "{rounded.full}"
   friends-row:
     gap: "{spacing.base}"
@@ -480,8 +480,8 @@ All type is set in **Figtree**, a free geometric sans on Google Fonts that is fr
 Shapes are **soft**. Buttons use 8px corners (`{rounded.sm}`), cards 14px (`{rounded.md}`), and bottom sheets 20px top corners (`{rounded.lg}`). Chips, badges, avatars and the record button are fully round (`{rounded.full}`). Nothing a finger touches has a hard corner.
 
 **Key Characteristics:**
-- **One accent, used sparingly.** Ember appears only on the record button, the primary action (at most one per screen), the active streak number, the "your turn" tag, the roleplay tab badge, and error messages (always with an `AlertCircle` icon and words). Most screens are about 95% neutral.
-- **Selection uses ink, not accent.** Selected chips, the active tab, segmented-tab underlines, the "spoke today" ring and your own audio bubbles all use `{colors.ink}`. This keeps Ember meaningful.
+- **One accent, used sparingly.** Ember appears only on the record button, the primary action (at most one per screen), the active streak number, the "your turn" tag, the roleplay tab badge, a friend's "spoke today" ring, and error messages (always with an `AlertCircle` icon and words). Most screens are about 95% neutral.
+- **Selection uses ink, not accent.** Selected chips, the active tab, segmented-tab underlines and your own audio bubbles all use `{colors.ink}`. This keeps Ember meaningful.
 - **App patterns, not website patterns.** There is a bottom tab bar (Home, Roleplay, Friends, Profile), bottom sheets instead of modals, a full-screen record view, safe-area padding, and 44px minimum touch targets. There is no header nav, footer or hover-only UI.
 - **Flat surfaces.** No gradients, glass, blur or emoji. Depth comes from surface tone (`{colors.surface-soft}` / `{colors.surface-strong}`), 1px hairlines, and one shadow tier reserved for things that float above the page.
 - **Voice is the content.** Where the reference system relied on photography, Grasp relies on audio: big round record button, chat-style audio bubbles, and a simple bar level meter.
@@ -495,7 +495,7 @@ Shapes are **soft**. Buttons use 8px corners (`{rounded.sm}`), cards 14px (`{rou
 - **Ember Disabled** (`{colors.accent-disabled}`, #F6D3CC light / #4A2620 dark): disabled primary buttons, and the record button while mic permission is pending.
 **Ember as text.** The same #D4432B is used when Ember is text on the canvas (the active streak number, error messages). It's 4.5:1 on white but only 4.1:1 on the dark canvas (#121212), so in dark mode Ember text must be large: 24px+, or 19px+ at weight 600+. For anything smaller, use an Ember fill with white text (like `{component.your-turn-tag}`) or put the meaning in ink text next to an Ember icon.
 
-**Where Ember is never used:** links, icons in the tab bar, selected chips, progress bars, decorative fills, headings, or the "spoke today" ring.
+**Where Ember is never used:** links, icons in the tab bar, selected chips, progress bars, decorative fills or headings.
 
 ### Surface
 - **Canvas** (`{colors.canvas}`): the default page floor on every screen, and the tab bar and top bar background.
@@ -510,7 +510,7 @@ Shapes are **soft**. Buttons use 8px corners (`{rounded.sm}`), cards 14px (`{rou
 - **Border Strong** (`{colors.border-strong}`): text input outlines at rest, level badge outline, sheet handle.
 
 ### Text
-- **Ink** (`{colors.ink}`): headlines, body, active tab, selected chip fill, "spoke today" ring, your own audio bubbles. Never pure black or pure white.
+- **Ink** (`{colors.ink}`): headlines, body, active tab, selected chip fill, your own audio bubbles. Never pure black or pure white.
 - **Body** (`{colors.body}`): longer running text such as scene role briefs and permission explanations.
 - **Muted** (`{colors.muted}`): metadata (dates, durations, "@username"), inactive tabs, stat labels, empty-state body text.
 - **Muted Soft** (`{colors.muted-soft}`): disabled text and placeholder text.
@@ -705,7 +705,7 @@ After stopping, the same screen shows an inline player plus `button-secondary` "
 - People who aren't your friends (exact-username search results, incoming requests) see initials only, never the photo.
 - Photos are shown through short-lived signed URLs, like audio.
 
-**`avatar-spoke-today-ring`**: when a friend saved a recording or sent a turn today, the avatar gets a 2px canvas gap and then a 2px **ink** ring (total +8px diameter). Friends who haven't spoken today have no ring. The ring color is ink, not Ember, so it stays distinct from the accent. Also expose it in the accessible label ("Diego, spoke today").
+**`avatar-spoke-today-ring`**: when a friend saved a recording or sent a turn today, the avatar gets a 2px canvas gap and then a 2px **Ember** ring (total +8px diameter). Friends who haven't spoken today have no ring. It uses Ember because it celebrates a friend showing up (an ink ring disappeared as near-white on the dark canvas). Ember as a 2px graphic is 4.5:1 on light and 4.1:1 on dark, above the 3:1 needed for non-text UI. Color is never the only signal: expose it in the accessible label ("Diego, spoke today") and as "Spoke today" text in the Friends list.
 
 **`friends-row`**: a horizontal scroller on Home. Each item is a 64px `avatar` (with a ring if applicable) above a first name in caption-sm, truncated to 72px. The first item is always an "Add" circle: a surface-soft fill, a 1px dashed border-strong outline and a `UserPlus` icon, linking to Friends.
 

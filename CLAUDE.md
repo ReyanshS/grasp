@@ -117,8 +117,8 @@ These rules always apply on top of DESIGN.md:
   centered phone-width column (max 430 px), not a stretched website.
 - Use app patterns, not website patterns: bottom tab bar, bottom sheets, full-screen record view,
   safe-area padding, 44 px minimum touch targets. No website header, footer or hover-only actions.
-- ONE accent color, used only for the record button, the primary action on a screen, active streaks
-  and "your turn".
+- ONE accent color, used only for the record button, the primary action on a screen, active streaks,
+  "your turn" and a friend's "spoke today" ring.
 - Flat surfaces. No gradients, no glassmorphism, no emoji in the UI, no purple default.
 - Icons: lucide, 1.75 stroke, 22–24 px.
 - Motion: short and purposeful (record button scale, sheet slide). Respect `prefers-reduced-motion`.

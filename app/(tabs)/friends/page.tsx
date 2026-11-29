@@ -1,19 +1,16 @@
-import { Users } from "lucide-react";
-import { EmptyState } from "@/components/EmptyState";
-import { LargeTitle } from "@/components/LargeTitle";
-import { TopBar } from "@/components/TopBar";
+import type { Metadata } from "next";
+import { Suspense } from "react";
+import { requireProfile } from "@/lib/auth";
+import { FriendsScreen } from "@/components/friends/FriendsScreen";
 
-// Placeholder. Requests and add-by-username come with the friends feature.
-export default function FriendsPage() {
+export const metadata: Metadata = { title: "Friends · Grasp" };
+
+export default async function FriendsPage() {
+  const profile = await requireProfile();
   return (
-    <>
-      <TopBar title="Friends" titleOnScroll />
-      <LargeTitle>Friends</LargeTitle>
-      <EmptyState
-        icon={Users}
-        title="Practice is better with friends"
-        body="Add a friend by their username to practice together."
-      />
-    </>
+    // useSearchParams (for ?add=1) needs a Suspense boundary.
+    <Suspense>
+      <FriendsScreen myUsername={profile.username} />
+    </Suspense>
   );
 }
