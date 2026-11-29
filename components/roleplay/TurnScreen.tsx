@@ -114,7 +114,7 @@ export function TurnScreen({ initial }: { initial: RoleplayDetail }) {
   return (
     <div className="flex min-h-dvh flex-col">
       <TopBar
-        title={detail.scene.title}
+        title={`With ${partner}`}
         left={back}
         right={
           detail.status === "active" ? (

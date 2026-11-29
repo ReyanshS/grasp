@@ -32,29 +32,28 @@ type PromptCardProps = {
 export function PromptCard({ prompt, onReroll }: PromptCardProps) {
   return (
     <section aria-labelledby="todays-prompt" className="rounded-md bg-surface-soft p-[20px]">
-      <div className="flex items-center justify-between gap-sm">
-        <p id="todays-prompt" className="text-micro-label uppercase text-muted">
-          Today&apos;s prompt
-        </p>
+      <p id="todays-prompt" className="text-micro-label uppercase text-muted">
+        Today&apos;s prompt
+      </p>
+
+      <p className="mt-sm text-display-sm text-ink">{prompt.text}</p>
+      {/* Footer: level, topic, then "New prompt" (or why it's gone). */}
+      <div className="mt-sm flex min-h-touch-min items-center gap-sm">
+        <LevelBadge level={prompt.level} />
+        <span className="min-w-0 truncate text-caption-sm text-muted">{prompt.topic}</span>
         {prompt.rerolls_left > 0 ? (
           <button
             type="button"
             onClick={onReroll}
-            className="-my-sm -mr-sm flex min-h-touch-min items-center gap-xs px-sm text-button-sm text-ink active:opacity-70"
+            className="-mr-sm ml-auto flex min-h-touch-min shrink-0 items-center gap-xs px-sm text-button-sm text-ink active:opacity-70"
           >
-            <RefreshCw aria-hidden size={16} strokeWidth={1.75} />
-            New
+            <RefreshCw aria-hidden size={22} strokeWidth={1.75} />
+            New prompt
             <span className="font-regular text-muted">{prompt.rerolls_left} left</span>
           </button>
         ) : (
-          <span className="text-caption-sm text-muted">No more new prompts</span>
+          <span className="ml-auto shrink-0 text-caption-sm text-muted">No more new prompts today</span>
         )}
-      </div>
-
-      <p className="mt-sm text-display-sm text-ink">{prompt.text}</p>
-      <div className="mt-sm flex items-center gap-sm">
-        <LevelBadge level={prompt.level} />
-        <span className="text-caption-sm text-muted">{prompt.topic}</span>
       </div>
 
       <div className="mt-xl flex flex-col items-center gap-md pb-xs">
@@ -89,7 +88,7 @@ export function DoneCard({ prompt, done, streak, onShare }: DoneCardProps) {
         <div className="min-w-0">
           <p id="todays-done" className="flex items-center gap-sm text-title-md text-ink">
             <span className="flex size-[28px] shrink-0 items-center justify-center rounded-full bg-ink text-on-ink">
-              <Check aria-hidden size={18} strokeWidth={2.25} />
+              <Check aria-hidden size={22} strokeWidth={1.75} />
             </span>
             Done for today
           </p>
@@ -123,14 +122,14 @@ export function DoneCard({ prompt, done, streak, onShare }: DoneCardProps) {
             className="-ml-xs flex min-h-touch-min min-w-0 items-center gap-xs px-xs text-caption-sm text-ink disabled:text-muted"
           >
             <span className="truncate">{shareText}</span>
-            {done.share && <ChevronRight aria-hidden size={16} strokeWidth={1.75} className="shrink-0" />}
+            {done.share && <ChevronRight aria-hidden size={22} strokeWidth={1.75} className="shrink-0" />}
             <span className="sr-only">, change who can hear this</span>
           </button>
           <Link
             href={`/record?prompt=${prompt.id}`}
             className="-mr-xs flex min-h-touch-min shrink-0 items-center gap-xs px-xs text-button-sm text-ink active:opacity-70"
           >
-            <Mic aria-hidden size={18} strokeWidth={1.75} />
+            <Mic aria-hidden size={22} strokeWidth={1.75} />
             Record again
           </Link>
         </div>

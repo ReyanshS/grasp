@@ -22,9 +22,9 @@ export function ProfileStats({ recordings }: { recordings: number }) {
       <div className="mt-lg px-base">
         <StatGroup
           stats={[
-            { label: "best streak", value: stats?.bestStreak ?? null },
-            { label: "time spoken", value: stats ? formatSpokenTime(stats.totalMs) : null },
-            { label: "recordings", value: recordings },
+            { label: "Best streak", value: stats?.bestStreak ?? null },
+            { label: "Time spoken", value: stats ? formatSpokenTime(stats.totalMs) : null },
+            { label: "Recordings", value: recordings },
           ]}
         />
       </div>

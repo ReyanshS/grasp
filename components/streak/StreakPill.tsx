@@ -20,7 +20,7 @@ export function StreakPill() {
   return (
     <div className="flex shrink-0 flex-col items-end gap-xxs" aria-label={label} role="img">
       <span className="flex items-center gap-xs rounded-full bg-surface-soft px-md py-[6px] text-caption tabular-nums">
-        <Flame aria-hidden size={18} strokeWidth={1.75} className={activeToday ? "text-accent" : "text-muted"} />
+        <Flame aria-hidden size={22} strokeWidth={1.75} className={activeToday ? "text-accent" : "text-muted"} />
         <span className={activeToday ? "text-accent dark:text-ink" : "text-ink"}>{days}</span>
       </span>
       {hint && <span className="max-w-[120px] text-right text-caption-sm text-muted">{hint}</span>}

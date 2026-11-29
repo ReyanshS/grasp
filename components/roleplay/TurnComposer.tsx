@@ -99,7 +99,7 @@ export function RecordComposer({ detail, onSent, onTakeChange }: RecordComposerP
   if (overlay) {
     const close = () => setOverlay(false);
     return (
-      <div className="fixed inset-0 z-30 mx-auto flex w-full max-w-app flex-col bg-canvas pt-safe">
+      <div className="fixed inset-0 z-30 mx-auto flex w-full max-w-app flex-col overflow-y-auto bg-canvas">
         {status === "unavailable" ? (
           <MicUnavailable onClose={close} />
         ) : status === "denied" ? (

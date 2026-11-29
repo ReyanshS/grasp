@@ -18,8 +18,8 @@ function Row({ date, prompt, children }: { date: string; prompt: string; childre
   return (
     <li className="flex min-h-[64px] flex-col gap-sm px-base py-md">
       <div>
-        <p className="text-caption-sm text-muted">{formatLocalDate(date, { weekday: "short", month: "short", day: "numeric" })}</p>
-        <p className="mt-xxs line-clamp-2 text-title-sm text-ink">{prompt}</p>
+        <p className="line-clamp-2 text-title-md text-ink">{prompt}</p>
+        <p className="mt-xxs text-caption-sm text-muted">{formatLocalDate(date, { weekday: "short", month: "short", day: "numeric" })}</p>
       </div>
       {children}
     </li>
@@ -43,12 +43,12 @@ function PendingRow({ item }: { item: QueuedRecordingSummary }) {
           }}
           className="-my-sm flex min-h-touch-min items-center gap-xs self-start text-caption-sm text-ink"
         >
-          <AlertCircle aria-hidden size={16} strokeWidth={1.75} className="text-error" />
+          <AlertCircle aria-hidden size={22} strokeWidth={1.75} className="text-error" />
           {retrying ? "Retrying…" : "Didn't upload. Tap to retry"}
         </button>
       ) : (
         <p className="flex items-center gap-xs text-caption-sm text-muted">
-          <Clock aria-hidden size={16} strokeWidth={1.75} />
+          <Clock aria-hidden size={22} strokeWidth={1.75} />
           Waiting to upload
         </p>
       )}
@@ -98,7 +98,7 @@ export function HistoryList({ recordings: initial }: { recordings: readonly Save
             className="-my-sm flex min-h-touch-min items-center gap-xs self-start text-caption-sm text-muted"
           >
             {rec.hidden ? "Hidden after reports" : visibilityLabel(rec.isPublic, rec.groupNames)}
-            <ChevronRight aria-hidden size={16} strokeWidth={1.75} />
+            <ChevronRight aria-hidden size={22} strokeWidth={1.75} />
             <span className="sr-only">, change who can hear this</span>
           </button>
         </Row>

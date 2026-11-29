@@ -1,6 +1,6 @@
 "use client";
 
-import { Mic, MicOff } from "lucide-react";
+import { Mic, MicOff, X } from "lucide-react";
 import { useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/Button";
 
@@ -15,8 +15,29 @@ function detectPlatform(): Platform {
 
 const noSubscribe = () => () => {};
 
-function FullScreen({ children }: { children: React.ReactNode }) {
-  return <div className="flex flex-1 flex-col px-base pt-section">{children}</div>;
+/**
+ * Full-screen view: X close top-left, content vertically centered, actions anchored at the bottom
+ * above the safe area.
+ */
+function FullScreen({ onClose, actions, children }: { onClose: () => void; actions: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <div className="flex min-h-dvh flex-1 flex-col pt-safe">
+      <div className="flex h-top-bar shrink-0 items-center px-xs">
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close"
+          className="flex size-touch-min items-center justify-center rounded-full text-ink active:bg-surface-soft"
+        >
+          <X aria-hidden size={24} strokeWidth={1.75} />
+        </button>
+      </div>
+      <div className="flex flex-1 flex-col justify-center px-base py-xl">{children}</div>
+      <div className="flex flex-col gap-sm px-base pt-xl pb-[calc(var(--spacing-lg)+env(safe-area-inset-bottom))]">
+        {actions}
+      </div>
+    </div>
+  );
 }
 
 function IconCircle({ icon: Icon }: { icon: typeof Mic }) {
@@ -27,31 +48,27 @@ function IconCircle({ icon: Icon }: { icon: typeof Mic }) {
   );
 }
 
-function BottomActions({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="mt-auto flex flex-col gap-sm pt-xl pb-[calc(var(--spacing-lg)+env(safe-area-inset-bottom))]">
-      {children}
-    </div>
-  );
-}
-
 /** Shown before the browser's own permission prompt, so it's never a surprise. */
 export function MicExplainer({ onAllow, onNotNow, pending }: { onAllow: () => void; onNotNow: () => void; pending: boolean }) {
   return (
-    <FullScreen>
+    <FullScreen
+      onClose={onNotNow}
+      actions={
+        <>
+          <Button onClick={onAllow} pending={pending}>
+            Allow microphone
+          </Button>
+          <Button variant="outline" onClick={onNotNow}>
+            Not now
+          </Button>
+        </>
+      }
+    >
       <IconCircle icon={Mic} />
       <h1 className="mt-lg text-display-lg text-ink">Grasp needs your microphone</h1>
       <p className="mt-sm text-body-md text-body">
         So you can record your answers. Only you and friends you choose can hear them.
       </p>
-      <BottomActions>
-        <Button onClick={onAllow} pending={pending}>
-          Allow microphone
-        </Button>
-        <Button variant="outline" onClick={onNotNow}>
-          Not now
-        </Button>
-      </BottomActions>
     </FullScreen>
   );
 }
@@ -91,7 +108,19 @@ export function MicDenied({ onCheckAgain, onClose, pending }: { onCheckAgain: ()
   const platform = useSyncExternalStore(noSubscribe, detectPlatform, () => "desktop" as Platform);
   const { title, steps } = STEPS[platform];
   return (
-    <FullScreen>
+    <FullScreen
+      onClose={onClose}
+      actions={
+        <>
+          <Button onClick={onCheckAgain} pending={pending}>
+            Check again
+          </Button>
+          <Button variant="tertiary" onClick={onClose}>
+            Not now
+          </Button>
+        </>
+      }
+    >
       <IconCircle icon={MicOff} />
       <h1 className="mt-lg text-display-lg text-ink">Your microphone is blocked</h1>
       <p className="mt-sm text-body-md text-body">Grasp can&apos;t hear you yet. Here&apos;s how to turn it on.</p>
@@ -106,14 +135,6 @@ export function MicDenied({ onCheckAgain, onClose, pending }: { onCheckAgain: ()
           </li>
         ))}
       </ol>
-      <BottomActions>
-        <Button onClick={onCheckAgain} pending={pending}>
-          Check again
-        </Button>
-        <Button variant="tertiary" onClick={onClose}>
-          Not now
-        </Button>
-      </BottomActions>
     </FullScreen>
   );
 }
@@ -122,7 +143,14 @@ export function MicDenied({ onCheckAgain, onClose, pending }: { onCheckAgain: ()
 export function MicUnavailable({ onClose }: { onClose: () => void }) {
   const insecure = useSyncExternalStore(noSubscribe, () => !window.isSecureContext, () => false);
   return (
-    <FullScreen>
+    <FullScreen
+      onClose={onClose}
+      actions={
+        <Button variant="secondary" onClick={onClose}>
+          Back to Home
+        </Button>
+      }
+    >
       <IconCircle icon={MicOff} />
       <h1 className="mt-lg text-display-lg text-ink">Recording isn&apos;t available here</h1>
       <p className="mt-sm text-body-md text-body">
@@ -130,11 +158,6 @@ export function MicUnavailable({ onClose }: { onClose: () => void }) {
           ? "This page isn't secure, so the browser blocks the microphone. Open Grasp from its https:// address."
           : "We couldn't find a microphone on this device. Check that one is connected and not used by another app."}
       </p>
-      <BottomActions>
-        <Button variant="secondary" onClick={onClose}>
-          Back to Home
-        </Button>
-      </BottomActions>
     </FullScreen>
   );
 }

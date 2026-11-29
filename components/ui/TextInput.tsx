@@ -51,9 +51,9 @@ export function TextInput({ label, helper, prefix, className = "", ...rest }: Te
           }`}
         >
           {helper.tone === "error" && (
-            <AlertCircle aria-hidden size={18} strokeWidth={1.75} className="mt-xxs shrink-0 text-error" />
+            <AlertCircle aria-hidden size={22} strokeWidth={1.75} className="shrink-0 text-error" />
           )}
-          {helper.tone === "ok" && <Check aria-hidden size={18} strokeWidth={1.75} className="mt-xxs shrink-0" />}
+          {helper.tone === "ok" && <Check aria-hidden size={22} strokeWidth={1.75} className="shrink-0" />}
           {/* Error words: Ember on light; ink on dark, where small Ember text is below 4.5:1. */}
           <span className={helper.tone === "error" ? "text-error dark:text-ink" : undefined}>{helper.text}</span>
         </p>

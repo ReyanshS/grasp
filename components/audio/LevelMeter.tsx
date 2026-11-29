@@ -9,8 +9,8 @@ export function LevelMeter({ levels, active }: { levels: readonly number[]; acti
       {levels.map((level, i) => (
         <span
           key={i}
-          className="w-[3px] rounded-full bg-ink"
-          style={{ height: active ? `${Math.max(4, Math.round(level * 48))}px` : "4px", opacity: active ? 1 : 0.35 }}
+          className={`w-[3px] rounded-full ${active ? "bg-ink" : "bg-surface-strong"}`}
+          style={{ height: active ? `${Math.max(4, Math.round(level * 48))}px` : "4px" }}
         />
       ))}
     </div>

@@ -6,8 +6,8 @@ export default function HistoryLoading() {
       <div className="h-top-bar" />
       {Array.from({ length: 5 }, (_, i) => (
         <div key={i} className="flex flex-col gap-sm border-b border-hairline-soft px-base py-md">
-          <Skeleton className="h-md w-[80px]" />
           <Skeleton className="h-base w-3/4" />
+          <Skeleton className="h-md w-[80px]" />
           <Skeleton className="h-[36px] w-full rounded-full" />
         </div>
       ))}

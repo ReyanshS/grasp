@@ -44,9 +44,9 @@ export function AudioPlayer({ id, src, durationMs, tone = "default", label }: Au
       >
         <span className={`flex size-[36px] items-center justify-center rounded-full ${buttonClass}`}>
           {playing ? (
-            <Pause aria-hidden size={18} strokeWidth={1.75} fill="currentColor" />
+            <Pause aria-hidden size={22} strokeWidth={1.75} fill="currentColor" />
           ) : (
-            <Play aria-hidden size={18} strokeWidth={1.75} fill="currentColor" className="ml-xxs" />
+            <Play aria-hidden size={22} strokeWidth={1.75} fill="currentColor" className="ml-xxs" />
           )}
         </span>
       </button>
@@ -55,7 +55,7 @@ export function AudioPlayer({ id, src, durationMs, tone = "default", label }: Au
       </div>
       {failed ? (
         <span className={`flex shrink-0 items-center gap-xxs text-caption-sm ${textClass}`}>
-          <AlertCircle aria-hidden size={16} strokeWidth={1.75} className="text-error" />
+          <AlertCircle aria-hidden size={22} strokeWidth={1.75} className="text-error" />
           Can&apos;t play
         </span>
       ) : (

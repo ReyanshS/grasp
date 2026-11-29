@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ChevronRight, UserPlus } from "lucide-react";
+import { AlertCircle, ChevronRight, UserPlus } from "lucide-react";
 import type { FriendsState } from "@/hooks/useFriends";
 import { profileHref } from "@/lib/feed";
 import { firstName } from "@/lib/friends";
@@ -14,11 +14,8 @@ const CIRCLE = "size-avatar-lg max-[359px]:size-[56px]";
 
 /** Home's horizontal friends row. A ring means that friend spoke today. */
 export function FriendsRow({ state }: { state: FriendsState }) {
-  const { overview, error } = state;
-
-  // Home's main job is the prompt: if friends can't load, leave the row out quietly.
-  if (error && !overview) return null;
-
+  const { overview, error, reload } = state;
+  const failed = error && !overview;
   const friends = overview?.friends ?? [];
   const requests = overview?.incoming.length ?? 0;
 
@@ -33,7 +30,7 @@ export function FriendsRow({ state }: { state: FriendsState }) {
           className="flex min-h-touch-min items-center gap-xs px-sm text-button-sm text-ink active:text-muted"
         >
           {requests > 0 ? (requests === 1 ? "1 request" : `${requests} requests`) : "See all"}
-          <ChevronRight aria-hidden size={16} strokeWidth={1.75} />
+          <ChevronRight aria-hidden size={22} strokeWidth={1.75} />
         </Link>
       </div>
       {/* Bleeds to the screen edges; py leaves room for the ring so it isn't clipped. */}
@@ -51,7 +48,20 @@ export function FriendsRow({ state }: { state: FriendsState }) {
           </span>
         </li>
 
-        {!overview
+        {failed ? (
+          // Kept compact so the prompt below stays the focus. Icon in Ember, words in ink.
+          <li className="flex h-avatar-lg shrink-0 items-center gap-sm self-start max-[359px]:h-[56px]">
+            <AlertCircle aria-hidden size={22} strokeWidth={1.75} className="shrink-0 text-error" />
+            <p className="text-body-sm text-ink">Couldn&apos;t load friends.</p>
+            <button
+              type="button"
+              onClick={() => void reload()}
+              className="flex min-h-touch-min items-center px-sm text-button-sm text-ink active:text-muted"
+            >
+              Try again
+            </button>
+          </li>
+        ) : !overview
           ? [0, 1, 2, 3].map((i) => (
               <li key={i} aria-hidden className={ITEM}>
                 <Skeleton className={`${CIRCLE} rounded-full`} />

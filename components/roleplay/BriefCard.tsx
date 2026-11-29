@@ -13,6 +13,7 @@ export function BriefCard({ detail, defaultOpen }: { detail: RoleplayDetail; def
 
   return (
     <section aria-label="Scene brief" className="rounded-md border border-hairline bg-canvas">
+      <h1 className="px-base pt-base text-display-lg text-ink">{detail.scene.title}</h1>
       <button
         type="button"
         aria-expanded={open}

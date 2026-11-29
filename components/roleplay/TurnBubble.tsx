@@ -73,7 +73,7 @@ export function PendingTurnBubble({
     status = (
       <div className="flex max-w-[78%] flex-col items-end text-right">
         <p className="flex items-center gap-xs text-caption-sm text-ink">
-          <AlertCircle aria-hidden size={16} strokeWidth={1.75} className="shrink-0 text-error" />
+          <AlertCircle aria-hidden size={22} strokeWidth={1.75} className="shrink-0 text-error" />
           Not sent. The scene moved on before it uploaded.
         </p>
         <Button variant="destructive" className="-mr-sm" onClick={() => setConfirmDelete(true)}>
@@ -109,14 +109,14 @@ export function PendingTurnBubble({
         }}
         className="flex min-h-touch-min items-center gap-xs text-caption-sm text-ink"
       >
-        <AlertCircle aria-hidden size={16} strokeWidth={1.75} className="text-error" />
+        <AlertCircle aria-hidden size={22} strokeWidth={1.75} className="text-error" />
         {retrying ? "Retrying…" : "Didn't send. Tap to retry"}
       </button>
     );
   } else {
     status = (
       <p className="flex items-center gap-xs text-caption-sm text-muted" role="status">
-        <Clock aria-hidden size={16} strokeWidth={1.75} />
+        <Clock aria-hidden size={22} strokeWidth={1.75} />
         Sending…
       </p>
     );

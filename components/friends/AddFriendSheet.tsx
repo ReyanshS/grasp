@@ -169,7 +169,7 @@ function ResultAction({ result, busy, onSend }: { result: LookupResult; busy: bo
 function Note({ children }: { children: React.ReactNode }) {
   return (
     <p className="mt-sm flex items-center gap-xs text-body-sm text-ink">
-      <Check aria-hidden size={18} strokeWidth={1.75} className="shrink-0" />
+      <Check aria-hidden size={22} strokeWidth={1.75} className="shrink-0" />
       {children}
     </p>
   );

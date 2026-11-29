@@ -26,7 +26,7 @@ export function StreakCard({ days, activeToday, week, today }: StreakCardProps) 
         <div className="flex items-center gap-sm">
           <Flame
             aria-hidden
-            size={28}
+            size={24}
             strokeWidth={1.75}
             className={`shrink-0 ${activeToday ? "text-accent" : "text-muted"}`}
           />
@@ -40,7 +40,7 @@ export function StreakCard({ days, activeToday, week, today }: StreakCardProps) 
           </p>
         </div>
         <p className="mt-xs flex max-w-[132px] items-center gap-xs text-right text-caption-sm text-muted">
-          {activeToday && <Check aria-hidden size={16} strokeWidth={1.75} className="shrink-0 text-ink" />}
+          {activeToday && <Check aria-hidden size={22} strokeWidth={1.75} className="shrink-0 text-ink" />}
           <span className={activeToday ? "text-ink" : undefined}>{status}</span>
         </p>
       </div>
@@ -69,7 +69,7 @@ export function WeekDots({ week, today, className = "" }: { week: readonly strin
           <li key={date} className="flex flex-col items-center gap-xs">
             <span className="sr-only">{`${isToday ? "Today" : weekday}, ${didSpeak ? "spoke" : "no practice"}`}</span>
             <span aria-hidden className={`flex size-avatar-sm items-center justify-center rounded-full ${ring}`}>
-              {didSpeak && <Check size={16} strokeWidth={2.25} />}
+              {didSpeak && <Check size={22} strokeWidth={1.75} />}
             </span>
             <span aria-hidden className={`text-caption-sm ${isToday ? "font-semibold text-ink" : "text-muted"}`}>
               {formatLocalDate(date, { weekday: "narrow" })}
