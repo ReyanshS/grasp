@@ -75,20 +75,40 @@ and the other way around. If one can't play the other's format, tell me before w
 - Scene ends after all turns, or when either person taps End. Recap screen: all turns in order, playable.
 - Roleplay inbox: tabs for Your turn / Waiting / Finished. Badge on the nav when it's your turn.
 
+### 6. Groups, feed and profiles
+- Language groups are seeded by us (one for now: Spanish), each with a fixed welcome line. Users can
+  join and leave them but can't create groups or write any group text.
+- When saving a daily recording, a multi-select visibility picker: Only me (default, every time) /
+  Everyone / any group the user has joined. Everyone and groups can be combined; Only me can't.
+  The owner can change it later. First time sharing shows a one-time safety note.
+- Home: friends row (with requests and See all) at the top, then today's prompt, then the Everyone feed
+  (public posts) that loads more as you scroll.
+- Groups tab: the group list; each group has its own feed (members only).
+- Feed cards: author (avatar, display name, level), prompt, playback. Options: Report (fixed reasons),
+  Block. Tapping the author opens their profile.
+- Profiles (`/u/{username}`): display name, username, level, streak, and the shared posts the viewer
+  may hear, with Add friend and Block. Private recordings are never shown.
+- The full Friends screen is `/friends`, opened from Home's friends row.
+
 ### Not in MVP (do not build yet)
-Transcription, AI feedback, AI roleplay partner, push notifications, reactions, teacher view, live calls,
-free-text chat.
+Transcription, AI feedback / speech analysis, AI roleplay partner, push notifications, reactions,
+comments, user-made groups, teacher view, live calls, free-text chat.
 
 ## Data model (Postgres)
 
 - `profiles` (id = auth.users.id, username unique, display_name, level, created_at)
 - `prompts` (id, text, level, topic)
-- `recordings` (id, user_id, prompt_id, storage_path, mime_type, duration_ms, local_date, created_at)
+- `recordings` (id, user_id, prompt_id, storage_path, mime_type, duration_ms, local_date, created_at, is_public, hidden_at)
 - `friendships` (id, requester_id, addressee_id, status: pending|accepted|declined, created_at; unique pair)
 - `topics` (id, name, icon)
 - `scenes` (id, topic_id, title, role_a, role_a_brief, role_b, role_b_brief, goal, level, turns_per_role)
 - `roleplays` (id, scene_id, user_a, user_b, status: invited|active|finished|declined, current_turn_user, created_at, finished_at)
 - `roleplay_turns` (id, roleplay_id, speaker_id, turn_index, storage_path, mime_type, duration_ms, created_at)
+- `groups` (id, slug, name, language, welcome) — seeded, read-only
+- `group_members` (group_id, user_id, joined_at)
+- `recording_groups` (recording_id, group_id) — which groups a recording is shared with
+- `reports` (id, reporter_id, recording_id, reason: inappropriate|bullying|personal_info|spam|other, created_at; unique pair)
+- `blocks` (blocker_id, blocked_id, created_at)
 
 Seed: 60+ prompts, all 8 topics, 3+ scenes per topic (from `/data/scenes.json`).
 
@@ -97,12 +117,23 @@ Seed: 60+ prompts, all 8 topics, 3+ scenes per topic (from `/data/scenes.json`).
 - Row Level Security on every table. Users read and write only their own rows, except:
   - `profiles`: any signed-in user can read username + display_name (for friend search).
   - `roleplays` / `roleplay_turns`: only the two participants can read; only `current_turn_user` can insert a turn.
+  - `recordings`: other signed-in users can hear a recording only when the owner shared it (Everyone, or
+    a group the viewer belongs to), it isn't hidden, the viewer hasn't reported it, and neither person
+    has blocked the other. Others read it only through the `feed` RPC, never the table directly.
 - Storage buckets `recordings` and `roleplay-turns` are private. Paths:
   `recordings/{user_id}/{recording_id}`, `roleplay-turns/{roleplay_id}/{turn_id}`.
   Policies mirror the table rules. Play audio with short-lived signed URLs.
 - Only the publishable key (`sb_publishable_...`) goes in client code. Never put a secret key
   (`sb_secret_...`) or a legacy service_role key in the app, and never commit `.env.local`.
-- No free text between users, no public feed, no stranger search beyond exact username.
+- Sharing is opt-in per recording; the default is Only me. Feeds and profiles are for signed-in users only.
+  Roleplay turns are never shared beyond the two participants.
+- Profiles show display name, username, level, streak and shared posts. Never expose user ids or private recordings.
+- No free text between users, no user-made groups, no user directory, no stranger search beyond exact username.
+- Every shared post can be reported (fixed reasons, no free text) and every author blocked. A post hides
+  for everyone once 3 different users report it. Blocking hides both people's posts and profiles from each
+  other, removes the friendship and ends their roleplays, and stops friend requests and invites.
+- Moderation: review `reports` in the Supabase dashboard. To restore a post, set `recordings.hidden_at`
+  to null; to remove it, delete the recording.
 - Collect no birthday, phone number or real name.
 
 ## Design (must not look AI-generated)
@@ -125,12 +156,13 @@ These rules always apply on top of DESIGN.md:
 - Every screen has designed loading, empty and error states. Empty states say what to do next.
 - Inspiration screenshots in `/design/references/` (Latent, Instagram): use them for layout and feel
   only. Do not copy any brand's logo, icons, wordmark or exact screens.
-- Tab bar: Home, Roleplay, Friends, Profile. Recording opens from the big button on Home.
+- Tab bar: Home, Roleplay, Groups, Profile. Recording opens from the big button on Home.
 
 ## Screens
 
-Home (today's prompt, friends row, streak, record button) · Record · Recording history ·
+Home (friends row, streak, today's prompt, record button, Everyone feed) · Record · Recording history ·
 Roleplay inbox · Topic + scene picker · Invite friend · Roleplay turn · Roleplay recap ·
+Groups (group list) · Group feed · Someone's profile · Blocked people ·
 Friends (requests, add by username) · Profile · Sign up / log in / onboarding.
 
 ## How to work

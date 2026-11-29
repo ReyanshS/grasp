@@ -39,6 +39,39 @@ export type Database = {
   }
   public: {
     Tables: {
+      blocks: {
+        Row: {
+          blocked_id: string
+          blocker_id: string
+          created_at: string
+        }
+        Insert: {
+          blocked_id: string
+          blocker_id: string
+          created_at?: string
+        }
+        Update: {
+          blocked_id?: string
+          blocker_id?: string
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "blocks_blocked_id_fkey"
+            columns: ["blocked_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "blocks_blocker_id_fkey"
+            columns: ["blocker_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       friendships: {
         Row: {
           addressee_id: string
@@ -77,6 +110,63 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      group_members: {
+        Row: {
+          group_id: number
+          joined_at: string
+          user_id: string
+        }
+        Insert: {
+          group_id: number
+          joined_at?: string
+          user_id?: string
+        }
+        Update: {
+          group_id?: number
+          joined_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "group_members_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "groups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "group_members_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      groups: {
+        Row: {
+          id: number
+          language: string
+          name: string
+          slug: string
+          welcome: string
+        }
+        Insert: {
+          id?: number
+          language: string
+          name: string
+          slug: string
+          welcome: string
+        }
+        Update: {
+          id?: number
+          language?: string
+          name?: string
+          slug?: string
+          welcome?: string
+        }
+        Relationships: []
       }
       profiles: {
         Row: {
@@ -149,11 +239,46 @@ export type Database = {
         }
         Relationships: []
       }
+      recording_groups: {
+        Row: {
+          created_at: string
+          group_id: number
+          recording_id: string
+        }
+        Insert: {
+          created_at?: string
+          group_id: number
+          recording_id: string
+        }
+        Update: {
+          created_at?: string
+          group_id?: number
+          recording_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "recording_groups_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "groups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "recording_groups_recording_id_fkey"
+            columns: ["recording_id"]
+            isOneToOne: false
+            referencedRelation: "recordings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       recordings: {
         Row: {
           created_at: string
           duration_ms: number
+          hidden_at: string | null
           id: string
+          is_public: boolean
           local_date: string
           mime_type: string
           peaks: number[] | null
@@ -164,7 +289,9 @@ export type Database = {
         Insert: {
           created_at?: string
           duration_ms: number
+          hidden_at?: string | null
           id?: string
+          is_public?: boolean
           local_date: string
           mime_type: string
           peaks?: number[] | null
@@ -175,7 +302,9 @@ export type Database = {
         Update: {
           created_at?: string
           duration_ms?: number
+          hidden_at?: string | null
           id?: string
+          is_public?: boolean
           local_date?: string
           mime_type?: string
           peaks?: number[] | null
@@ -194,6 +323,45 @@ export type Database = {
           {
             foreignKeyName: "recordings_user_id_fkey"
             columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      reports: {
+        Row: {
+          created_at: string
+          id: string
+          reason: Database["public"]["Enums"]["report_reason"]
+          recording_id: string
+          reporter_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          reason: Database["public"]["Enums"]["report_reason"]
+          recording_id: string
+          reporter_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          reason?: Database["public"]["Enums"]["report_reason"]
+          recording_id?: string
+          reporter_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reports_recording_id_fkey"
+            columns: ["recording_id"]
+            isOneToOne: false
+            referencedRelation: "recordings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reports_reporter_id_fkey"
+            columns: ["reporter_id"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
@@ -293,15 +461,15 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "roleplays_ended_by_fkey"
-            columns: ["ended_by"]
+            foreignKeyName: "roleplays_current_turn_user_fkey"
+            columns: ["current_turn_user"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "roleplays_current_turn_user_fkey"
-            columns: ["current_turn_user"]
+            foreignKeyName: "roleplays_ended_by_fkey"
+            columns: ["ended_by"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
@@ -403,11 +571,22 @@ export type Database = {
         Args: { roleplay_id: string }
         Returns: undefined
       }
+      apply_block: {
+        Args: { p_me: string; p_target: string }
+        Returns: undefined
+      }
       are_friends: { Args: { a: string; b: string }; Returns: boolean }
       assert_plausible_local_date: {
         Args: { p_local_date: string }
         Returns: undefined
       }
+      block_author: { Args: { p_recording_id: string }; Returns: undefined }
+      block_user: { Args: { p_username: string }; Returns: undefined }
+      can_hear: {
+        Args: { p_recording_id: string; p_viewer: string }
+        Returns: boolean
+      }
+      can_view_recording: { Args: { p_path: string }; Returns: boolean }
       cancel_roleplay_invite: {
         Args: { roleplay_id: string }
         Returns: undefined
@@ -443,6 +622,33 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      feed: {
+        Args: {
+          p_before?: string
+          p_group_id?: number
+          p_limit?: number
+          p_username?: string
+        }
+        Returns: {
+          created_at: string
+          display_name: string
+          duration_ms: number
+          group_ids: number[]
+          group_names: string[]
+          is_friend: boolean
+          is_hidden: boolean
+          is_mine: boolean
+          level: Database["public"]["Enums"]["english_level"]
+          local_date: string
+          mime_type: string
+          peaks: number[]
+          prompt_text: string
+          recording_id: string
+          shared_public: boolean
+          storage_path: string
+          username: string
+        }[]
+      }
       friend_overview: {
         Args: { p_local_date: string }
         Returns: {
@@ -456,6 +662,18 @@ export type Database = {
         }[]
       }
       friend_relation: { Args: { p_other: string }; Returns: string }
+      group_list: {
+        Args: never
+        Returns: {
+          id: number
+          is_member: boolean
+          language: string
+          member_count: number
+          name: string
+          slug: string
+          welcome: string
+        }[]
+      }
       invite_to_roleplay: {
         Args: { p_friend_id: string; p_scene_id: number }
         Returns: {
@@ -477,16 +695,27 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      is_blocked_between: { Args: { a: string; b: string }; Returns: boolean }
       is_my_turn: { Args: { roleplay_id: string }; Returns: boolean }
       is_roleplay_participant: {
         Args: { roleplay_id: string }
         Returns: boolean
       }
+      join_group: { Args: { p_slug: string }; Returns: undefined }
+      leave_group: { Args: { p_slug: string }; Returns: undefined }
       lookup_username: {
         Args: { p_username: string }
         Returns: {
           display_name: string
           relation: string
+          username: string
+        }[]
+      }
+      my_blocks: {
+        Args: never
+        Returns: {
+          created_at: string
+          display_name: string
           username: string
         }[]
       }
@@ -530,6 +759,26 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      public_profile: {
+        Args: { p_local_date: string; p_username: string }
+        Returns: {
+          display_name: string
+          friendship_id: string
+          level: Database["public"]["Enums"]["english_level"]
+          relation: string
+          shared_count: number
+          streak_active: boolean
+          streak_days: number
+          username: string
+        }[]
+      }
+      report_recording: {
+        Args: {
+          p_id: string
+          p_reason: Database["public"]["Enums"]["report_reason"]
+        }
+        Returns: undefined
       }
       reroll_prompt: {
         Args: { p_local_date: string }
@@ -601,10 +850,28 @@ export type Database = {
       }
       roleplay_needs_me_count: { Args: never; Returns: number }
       send_friend_request: { Args: { p_username: string }; Returns: string }
+      set_recording_visibility: {
+        Args: { p_group_ids: number[]; p_id: string; p_public: boolean }
+        Returns: undefined
+      }
+      unblock_user: { Args: { p_username: string }; Returns: undefined }
+      user_streak: {
+        Args: { p_local_date: string; p_user: string }
+        Returns: {
+          active_today: boolean
+          days: number
+        }[]
+      }
     }
     Enums: {
       english_level: "A2" | "B1" | "B2"
       friendship_status: "pending" | "accepted" | "declined"
+      report_reason:
+        | "inappropriate"
+        | "bullying"
+        | "personal_info"
+        | "spam"
+        | "other"
       roleplay_status: "invited" | "active" | "finished" | "declined"
     }
     CompositeTypes: {
@@ -738,6 +1005,13 @@ export const Constants = {
     Enums: {
       english_level: ["A2", "B1", "B2"],
       friendship_status: ["pending", "accepted", "declined"],
+      report_reason: [
+        "inappropriate",
+        "bullying",
+        "personal_info",
+        "spam",
+        "other",
+      ],
       roleplay_status: ["invited", "active", "finished", "declined"],
     },
   },

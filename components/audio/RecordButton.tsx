@@ -51,12 +51,14 @@ export function RecordButton({ size = "lg", recording = false, disabled = false,
 }
 
 /** Same look, as a link (Home → record screen). */
-export function RecordLink({ href, label }: { href: string; label: string }) {
+export function RecordLink({ href, label, onSurface = false }: { href: string; label: string; onSurface?: boolean }) {
+  // Inside a surface-soft card the 4px gap must match the card, not the canvas.
+  const ring = onSurface ? RING.replace("ring-offset-canvas", "ring-offset-surface-soft") : RING;
   return (
     <Link
       href={href}
       aria-label={label}
-      className={`flex items-center justify-center rounded-full bg-accent ${SIZE.lg} ${RING} ${PRESS}`}
+      className={`flex items-center justify-center rounded-full bg-accent ${SIZE.lg} ${ring} ${PRESS}`}
     >
       <Face recording={false} />
     </Link>

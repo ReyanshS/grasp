@@ -3,9 +3,11 @@
 import { useRouter } from "next/navigation";
 import { useState, useSyncExternalStore } from "react";
 import { X } from "lucide-react";
+import { useGroups } from "@/hooks/useGroups";
 import { useRecorder } from "@/hooks/useRecorder";
 import { retryUploads } from "@/hooks/useUploadQueue";
 import { stopPlayback } from "@/lib/audio-manager";
+import { PRIVATE, type Visibility } from "@/lib/feed";
 import { formatDuration, localDateString } from "@/lib/format";
 import { noSubscribe, readExplained, rememberExplained } from "@/lib/mic-explained";
 import { enqueue, listQueue } from "@/lib/upload-queue";
@@ -13,6 +15,7 @@ import { AudioPlayer } from "@/components/audio/AudioPlayer";
 import { LevelMeter } from "@/components/audio/LevelMeter";
 import { RecordButton } from "@/components/audio/RecordButton";
 import { MicDenied, MicExplainer, MicUnavailable } from "@/components/record/MicScreens";
+import { VisibilityPicker } from "@/components/record/VisibilityPicker";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { Button } from "@/components/ui/Button";
 import { ErrorBanner } from "@/components/ui/ErrorBanner";
@@ -38,6 +41,10 @@ export function RecordScreen({ userId, prompt }: RecordScreenProps) {
   const [discardOpen, setDiscardOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  // Only me by default, every time (most users are minors; sharing is a choice per recording).
+  const [visibility, setVisibility] = useState<Visibility>(PRIVATE);
+  const { groups } = useGroups();
+  const joinedGroups = groups?.filter((g) => g.isMember) ?? [];
 
   const { status, permission, result, elapsedMs } = recorder;
   const goHome = () => router.replace("/");
@@ -65,6 +72,8 @@ export function RecordScreen({ userId, prompt }: RecordScreenProps) {
         durationMs: result.durationMs,
         peaks: result.peaks,
         blob: result.blob,
+        isPublic: visibility.isPublic,
+        groupIds: visibility.groupIds.filter((id) => joinedGroups.some((g) => g.id === id)),
       });
     } catch {
       setSaving(false);
@@ -180,6 +189,11 @@ export function RecordScreen({ userId, prompt }: RecordScreenProps) {
       {recorded && (
         <div className="flex flex-col gap-sm px-base pb-[calc(var(--spacing-lg)+env(safe-area-inset-bottom))]">
           {saveError && <ErrorBanner>{saveError}</ErrorBanner>}
+          {!tooShort && (
+            <div className="pb-sm">
+              <VisibilityPicker idBase="record-visibility" value={visibility} onChange={setVisibility} groups={joinedGroups} />
+            </div>
+          )}
           <div className="flex gap-md">
             <Button
               variant="secondary"

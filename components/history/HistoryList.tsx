@@ -2,14 +2,17 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { AlertCircle, Clock, Mic } from "lucide-react";
+import { AlertCircle, ChevronRight, Clock, Mic } from "lucide-react";
 import { retryUploads, useQueuedItems } from "@/hooks/useUploadQueue";
 import { useLocalBlobUrl } from "@/hooks/useLocalBlobUrl";
 import type { SavedRecording } from "@/lib/recordings";
 import { isQueuedRecording, type QueuedRecordingSummary } from "@/lib/upload-queue";
+import { visibilityLabel } from "@/lib/feed";
 import { formatLocalDate } from "@/lib/format";
 import { AudioPlayer } from "@/components/audio/AudioPlayer";
 import { EmptyState } from "@/components/EmptyState";
+import { ShareSettings } from "@/components/record/ShareSettings";
+import { BottomSheet } from "@/components/ui/BottomSheet";
 
 function Row({ date, prompt, children }: { date: string; prompt: string; children: React.ReactNode }) {
   return (
@@ -54,7 +57,10 @@ function PendingRow({ item }: { item: QueuedRecordingSummary }) {
 }
 
 /** Saved recordings plus anything still waiting on this phone (shown first). */
-export function HistoryList({ recordings }: { recordings: readonly SavedRecording[] }) {
+export function HistoryList({ recordings: initial }: { recordings: readonly SavedRecording[] }) {
+  const [recordings, setRecordings] = useState(initial);
+  const [shareId, setShareId] = useState<string | null>(null);
+  const sharing = recordings.find((r) => r.id === shareId) ?? null;
   const queued = useQueuedItems() ?? [];
   const savedIds = new Set(recordings.map((r) => r.id));
   const pending = queued.filter(isQueuedRecording).filter((item) => !savedIds.has(item.id));
@@ -78,6 +84,7 @@ export function HistoryList({ recordings }: { recordings: readonly SavedRecordin
   }
 
   return (
+    <>
     <ul className="divide-y divide-hairline-soft">
       {pending.map((item) => (
         <PendingRow key={item.id} item={item} />
@@ -85,8 +92,33 @@ export function HistoryList({ recordings }: { recordings: readonly SavedRecordin
       {recordings.map((rec) => (
         <Row key={rec.id} date={rec.localDate} prompt={rec.promptText}>
           <AudioPlayer id={rec.id} src={rec.src} durationMs={rec.durationMs} label={`your answer: ${rec.promptText}`} />
+          <button
+            type="button"
+            onClick={() => setShareId(rec.id)}
+            className="-my-sm flex min-h-touch-min items-center gap-xs self-start text-caption-sm text-muted"
+          >
+            {rec.hidden ? "Hidden after reports" : visibilityLabel(rec.isPublic, rec.groupNames)}
+            <ChevronRight aria-hidden size={16} strokeWidth={1.75} />
+            <span className="sr-only">, change who can hear this</span>
+          </button>
         </Row>
       ))}
     </ul>
+      <BottomSheet open={sharing !== null} onClose={() => setShareId(null)} title="Who can hear this">
+        {sharing && (
+          <ShareSettings
+            key={sharing.id}
+            recordingId={sharing.id}
+            initial={{ isPublic: sharing.isPublic, groupIds: sharing.groupIds }}
+            hidden={sharing.hidden}
+            onSaved={(value, groupNames) =>
+              setRecordings((list) =>
+                list.map((r) => (r.id === sharing.id ? { ...r, isPublic: value.isPublic, groupIds: value.groupIds, groupNames } : r)),
+              )
+            }
+          />
+        )}
+      </BottomSheet>
+    </>
   );
 }

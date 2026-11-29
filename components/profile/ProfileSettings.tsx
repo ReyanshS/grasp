@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { LogOut, Settings, UserPen } from "lucide-react";
+import { LogOut, Settings, ShieldCheck, UserPen } from "lucide-react";
 import { logOut } from "@/lib/actions/auth";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 
@@ -32,6 +32,12 @@ export function ProfileSettings() {
             <Link href="/profile/edit" className={ROW} onClick={() => setOpen(false)}>
               <UserPen aria-hidden size={22} strokeWidth={1.75} />
               Edit profile
+            </Link>
+          </li>
+          <li>
+            <Link href="/profile/blocked" className={ROW} onClick={() => setOpen(false)}>
+              <ShieldCheck aria-hidden size={22} strokeWidth={1.75} />
+              Blocked people
             </Link>
           </li>
           <li>

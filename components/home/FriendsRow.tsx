@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { UserPlus } from "lucide-react";
-import { useFriends } from "@/hooks/useFriends";
+import { ChevronRight, UserPlus } from "lucide-react";
+import type { FriendsState } from "@/hooks/useFriends";
+import { profileHref } from "@/lib/feed";
 import { firstName } from "@/lib/friends";
 import { Avatar } from "@/components/ui/Avatar";
 import { Skeleton } from "@/components/ui/Skeleton";
@@ -12,16 +13,29 @@ const ITEM = "flex w-[72px] shrink-0 flex-col items-center gap-xs";
 const CIRCLE = "size-avatar-lg max-[359px]:size-[56px]";
 
 /** Home's horizontal friends row. A ring means that friend spoke today. */
-export function FriendsRow() {
-  const { overview, error } = useFriends();
+export function FriendsRow({ state }: { state: FriendsState }) {
+  const { overview, error } = state;
 
   // Home's main job is the prompt: if friends can't load, leave the row out quietly.
   if (error && !overview) return null;
 
   const friends = overview?.friends ?? [];
+  const requests = overview?.incoming.length ?? 0;
 
   return (
-    <section aria-label="Friends">
+    <section aria-labelledby="home-friends-title">
+      <div className="flex items-center justify-between pr-xs pl-base">
+        <h2 id="home-friends-title" className="text-micro-label uppercase text-muted">
+          Friends
+        </h2>
+        <Link
+          href={requests > 0 ? "/friends?tab=requests" : "/friends"}
+          className="flex min-h-touch-min items-center gap-xs px-sm text-button-sm text-ink active:text-muted"
+        >
+          {requests > 0 ? (requests === 1 ? "1 request" : `${requests} requests`) : "See all"}
+          <ChevronRight aria-hidden size={16} strokeWidth={1.75} />
+        </Link>
+      </div>
       {/* Bleeds to the screen edges; py leaves room for the ring so it isn't clipped. */}
       <ul className="scrollbar-none flex gap-base overflow-x-auto px-base py-xs">
         <li className={ITEM}>
@@ -49,7 +63,7 @@ export function FriendsRow() {
               return (
                 <li key={friend.userId} className={ITEM}>
                   <Link
-                    href="/friends"
+                    href={profileHref(friend.username)}
                     aria-label={friend.spokeToday ? `${friend.displayName}, spoke today` : friend.displayName}
                     className="flex flex-col items-center gap-xs"
                   >

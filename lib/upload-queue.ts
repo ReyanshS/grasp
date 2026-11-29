@@ -33,6 +33,9 @@ export type QueuedRecording = QueueBase & {
   kind: "recording";
   promptId: number;
   promptText: string;
+  /** Who can hear it. Missing on items queued before sharing existed: private. */
+  isPublic?: boolean;
+  groupIds?: number[];
 };
 
 export type QueuedTurn = QueueBase & {
@@ -165,9 +168,20 @@ async function uploadRecording(supabase: SupabaseClient<Database>, item: QueuedR
     duration_ms: Math.max(1, Math.round(item.durationMs)),
     local_date: item.localDate,
     peaks: item.peaks?.length ? item.peaks : null,
+    is_public: item.isPublic === true,
   });
   // 23505 = this row already exists from an earlier attempt.
   if (insert.error && insert.error.code !== "23505") throw new Error(insert.error.message);
+
+  // Group sharing is a second step. Safe to repeat, so a retry after a partial upload finishes it.
+  if (item.groupIds?.length) {
+    const shared = await supabase.rpc("set_recording_visibility", {
+      p_id: item.id,
+      p_public: item.isPublic === true,
+      p_group_ids: item.groupIds,
+    });
+    if (shared.error) throw new Error(shared.error.message);
+  }
 }
 
 /** Thrown when a turn can never be sent. The item is kept and marked blocked. */

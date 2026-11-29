@@ -419,6 +419,30 @@ components:
     divider: "1px solid {colors.hairline-soft}"
     minHeight: 64px
     padding: 12px 16px
+  feed-card:
+    backgroundColor: transparent
+    textColor: "{colors.ink}"
+    divider: "1px solid {colors.hairline-soft}"
+    padding: 16px
+  visibility-chip:
+    backgroundColor: "{colors.surface-soft}"
+    textColor: "{colors.ink}"
+    border: "1px solid {colors.hairline}"
+    typography: "{typography.button-sm}"
+    rounded: "{rounded.full}"
+    padding: 0 16px
+    height: 40px
+  visibility-chip-selected:
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.on-ink}"
+    border: "1px solid {colors.ink}"
+    rounded: "{rounded.full}"
+  safety-note:
+    backgroundColor: "{colors.surface-soft}"
+    textColor: "{colors.ink}"
+    typography: "{typography.body-sm}"
+    rounded: "{rounded.md}"
+    padding: 16px
   stat-group:
     numberTypography: "{typography.display-sm}"
     labelTypography: "{typography.caption-sm}"
@@ -482,7 +506,7 @@ Shapes are **soft**. Buttons use 8px corners (`{rounded.sm}`), cards 14px (`{rou
 **Key Characteristics:**
 - **One accent, used sparingly.** Ember appears only on the record button, the primary action (at most one per screen), the active streak number, the "your turn" tag, the roleplay tab badge, a friend's "spoke today" ring, and error messages (always with an `AlertCircle` icon and words). Most screens are about 95% neutral.
 - **Selection uses ink, not accent.** Selected chips, the active tab, segmented-tab underlines and your own audio bubbles all use `{colors.ink}`. This keeps Ember meaningful.
-- **App patterns, not website patterns.** There is a bottom tab bar (Home, Roleplay, Friends, Profile), bottom sheets instead of modals, a full-screen record view, safe-area padding, and 44px minimum touch targets. There is no header nav, footer or hover-only UI.
+- **App patterns, not website patterns.** There is a bottom tab bar (Home, Roleplay, Groups, Profile), bottom sheets instead of modals, a full-screen record view, safe-area padding, and 44px minimum touch targets. There is no header nav, footer or hover-only UI.
 - **Flat surfaces.** No gradients, glass, blur or emoji. Depth comes from surface tone (`{colors.surface-soft}` / `{colors.surface-strong}`), 1px hairlines, and one shadow tier reserved for things that float above the page.
 - **Voice is the content.** Where the reference system relied on photography, Grasp relies on audio: big round record button, chat-style audio bubbles, and a simple bar level meter.
 - **4px spacing base**, with 16px page gutters and 24px between sections. Content is dense enough to scan on one thumb-scroll, with room to breathe around the prompt and the record button.
@@ -583,8 +607,8 @@ Readers are English learners, so:
 - **Recording grid (Profile):** 3 columns, 4px gaps, square tiles.
 
 ### Screen Anatomy
-- **Tab screens** (Home, Roleplay, Friends, Profile): `{component.top-bar}` (actions only, title fades in on scroll), then `{component.large-title}`, then content, then `{component.tab-bar}`.
-- **Pushed screens** (history, scene picker, turn, recap): `{component.top-bar}` with a back `ChevronLeft` on the left, a centered title, and at most one action on the right. The tab bar stays visible, except on the turn screen when the composer is open.
+- **Tab screens** (Home, Roleplay, Groups, Profile): `{component.top-bar}` (actions only, title fades in on scroll), then `{component.large-title}`, then content, then `{component.tab-bar}`.
+- **Pushed screens** (history, scene picker, turn, recap, Friends, a group, someone's profile, blocked people): `{component.top-bar}` with a back `ChevronLeft` on the left, a centered title, and at most one action on the right. The tab bar stays visible, except on the turn screen when the composer is open.
 - **Full-screen views** (Record, mic permission, onboarding): no tab bar, an `X` close button top-left, content vertically centered, and the primary action anchored at the bottom above the safe area.
 
 ### Whitespace Philosophy
@@ -638,7 +662,7 @@ All icons are `lucide-react` at 24px (22px inside chips and dense rows) with `st
 
 **`large-title`**: the tab screen's title in `{typography.display-xl}`, left-aligned under the top bar. On Home, the title row shows the date ("Thursday, Nov 27") in micro-label above a greeting ("Hi, Ana").
 
-**`tab-bar`**: fixed to the bottom of the app column. Canvas background, 1px top hairline, 56px tall plus safe-area bottom. Four equal items: **Home** (`House`), **Roleplay** (`Theater`), **Friends** (`Users`), **Profile** (`CircleUser`). Each item is a 24px icon above an 11px label. The whole cell is the touch target.
+**`tab-bar`**: fixed to the bottom of the app column. Canvas background, 1px top hairline, 56px tall plus safe-area bottom. Four equal items: **Home** (`House`), **Roleplay** (`Theater`), **Groups** (`Users`), **Profile** (`CircleUser`). Each item is a 24px icon above an 11px label. The whole cell is the touch target.
 - **`tab-item-active`**: ink icon and label, icon at stroke 2.25 for weight. No pill, no color fill.
 - **`tab-item-inactive`**: muted icon and label.
 - **`tab-badge-your-turn`**: an Ember pill showing the count of roleplays where it's your turn, anchored to the Roleplay icon's top-right corner with a 2px canvas ring around it. Hidden at 0.
@@ -647,7 +671,7 @@ All icons are `lucide-react` at 24px (22px inside chips and dense rows) with `st
 
 ### Sheets & Overlays
 
-**`bottom-sheet`**: the only overlay pattern (no centered modals). Surface-raised background, 20px top corners, float shadow, a `{component.sheet-handle}` (36×4px pill, centered, 8px from top) and a 50% scrim behind it. Height fits its content up to 90% of the viewport, then the sheet body scrolls. Used for: confirming End scene, picking a friend to invite, accepting or declining an invite, friend request actions, choosing a level, reroll confirmation, and recording options.
+**`bottom-sheet`**: the only overlay pattern (no centered modals). Surface-raised background, 20px top corners, float shadow, a `{component.sheet-handle}` (36×4px pill, centered, 8px from top) and a 50% scrim behind it. Height fits its content up to 90% of the viewport, then the sheet body scrolls. Used for: confirming End scene, picking a friend to invite, accepting or declining an invite, friend request actions, choosing a level, reroll confirmation, recording options, who can hear a recording, post options (report, block) and their confirmations.
 
 **`toast`**: an ink pill-ish bar (8px radius) that sits 12px above the tab bar for 3 seconds, holding one short sentence and an optional text action ("Saved. Uploading when you're online."). Announced through `aria-live="polite"`.
 
@@ -707,9 +731,25 @@ After stopping, the same screen shows an inline player plus `button-secondary` "
 
 **`avatar-spoke-today-ring`**: when a friend saved a recording or sent a turn today, the avatar gets a 2px canvas gap and then a 2px **Ember** ring (total +8px diameter). Friends who haven't spoken today have no ring. It uses Ember because it celebrates a friend showing up (an ink ring disappeared as near-white on the dark canvas). Ember as a 2px graphic is 4.5:1 on light and 4.1:1 on dark, above the 3:1 needed for non-text UI. Color is never the only signal: expose it in the accessible label ("Diego, spoke today") and as "Spoke today" text in the Friends list.
 
-**`friends-row`**: a horizontal scroller on Home. Each item is a 64px `avatar` (with a ring if applicable) above a first name in caption-sm, truncated to 72px. The first item is always an "Add" circle: a surface-soft fill, a 1px dashed border-strong outline and a `UserPlus` icon, linking to Friends.
+**`friends-row`**: a horizontal scroller on Home. Each item is a 64px `avatar` (with a ring if applicable) above a first name in caption-sm, truncated to 72px. The first item is always an "Add" circle: a surface-soft fill, a 1px dashed border-strong outline and a `UserPlus` icon, linking to Friends (add). Tapping a friend opens their profile.
+
+**Home layout:** large title, then the friends row under a `micro-label` "FRIENDS" header whose right side is a text button with a `ChevronRight`: "See all", or "N requests" when requests are waiting (both open Friends). Then the prompt card, which holds the record button inside it (centered, with "Tap to answer · up to 1:30" beneath; the button's 4px gap uses surface-soft so it matches the card). Once today's answer is saved, the card becomes the **done card**: an ink check circle with "Done for today" (`title-md`) and one line of muted encouragement, the streak in `streak-display` Ember with a flame on the right, this week's `WeekDots` (as on Profile), then a hairline divider, the prompt in caption-sm muted, the player, and a footer with who can hear it (opens the sharing sheet) and a "Record again" text button with a `Mic` icon. The done card enters with the 200ms bubble-in. Then 48px of space, a "From everyone" `title-md` heading with one muted body-sm line, and the Everyone feed of `feed-card`s, which loads the next page by itself as you near the bottom (infinite scroll), with a one-card skeleton while it loads, an error banner with "Try again" if a page fails, and "You're all caught up." in caption-sm muted at the end.
+
+**Someone's profile:** the same header as your own Profile (88px avatar, display name, @username, level badge, streak in `stat-group`), with one action button under it: "Add friend" (`button-primary`), "Requested" (`button-secondary`, disabled), "Accept request" (`button-primary`) or "Friends" (`button-secondary`, opens a sheet with Remove friend). An `Ellipsis` button in the top bar opens a sheet with "Block". Below, their shared posts as `feed-card`s. Never shows private recordings.
 
 **`list-row`**: the base row for history, the roleplay inbox, friends and requests. Avatar or icon on the left, title (`title-md`) over meta (`caption-sm` muted), a trailing element on the right (duration, your-turn tag, chevron or action buttons), at least 64px tall, with hairline-soft dividers inset 16px. Friend request rows end with two compact buttons, "Accept" (`button-secondary`, 36px tall with the hit area padded to 44px) and "Decline" (`button-tertiary-text`).
+
+### Groups & Feed
+
+**`feed-card`**: a flat block in a list with hairline-soft dividers (no border, no shadow), 16px padding. A header row: 32px `avatar`, display name (`title-sm`) and `level-badge`, then the date in caption-sm muted, and an `Ellipsis` options button (44px hit area) on the right. The header (avatar + name) links to the profile. Then the prompt in `title-sm` (max 2 lines), then `audio-player-inline`. Your own posts say "You" after the name and show where they're shared in caption-sm muted ("Everyone · Spanish").
+
+**`group-row`**: a `list-row` with a 44px surface-soft circle holding a `Languages` icon, the group name (`title-md`) over "N members" (caption-sm muted), and a compact "Join" `button-secondary`, or "Joined" in muted with a `Check` icon. The row opens the group. A group screen shows the welcome line as a `prompt-card`-style surface-soft card, then Join / Leave, then the group feed.
+
+**`visibility-chip`**: like `topic-chip` but multi-select (`aria-pressed`), wrapping instead of scrolling, under a micro-label "WHO CAN HEAR THIS": "Only me" (`Lock`), "Everyone" (`Globe`), and one chip per joined group (`Languages`). Selected chips are ink. "Only me" clears the others; picking another clears "Only me".
+
+**`safety-note`**: a surface-soft card with a `ShieldCheck` icon, shown in a bottom sheet the first time you share: "Everyone on Grasp can hear posts you share. Don't say your full name, school, address or phone number." with a `button-primary` "Got it".
+
+**Report / block sheets:** Report lists fixed reasons as sheet option rows (Inappropriate, Bullying or mean, Shares personal info, Spam, Something else), then a confirm step. Block confirms with a `button-destructive` and one sentence on what it does. No free text anywhere.
 
 ### Home & Profile
 
@@ -733,6 +773,10 @@ After stopping, the same screen shows an inline player plus `button-secondary` "
 - History: `Mic` icon, "No recordings yet", "Answer today's prompt to make your first one."
 - Inbox, Your turn tab: `Theater` icon, "Nothing to answer right now", plus "Start a roleplay".
 - Friends: `Users` icon, "Practice is better with friends", plus "Add by username".
+- Everyone feed: `Globe` icon, "No one has shared yet", "Share your next recording with Everyone."
+- Group, not joined: `Languages` icon, "Join to hear this group", plus "Join".
+- Someone's profile, no posts: `Mic` icon, "No shared recordings yet".
+- Blocked people: `ShieldCheck` icon, "You haven't blocked anyone".
 
 **`skeleton`**: surface-strong blocks with 8px radius matching the shape of what's loading (avatar circles, row lines, card outlines). They pulse in opacity between 1 and 0.6 over 1.2s, and stay static with reduced motion. No spinners on full screens. A 20px `Loader2` spinner is allowed only inside a button while it's submitting.
 

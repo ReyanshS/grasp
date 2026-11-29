@@ -14,12 +14,13 @@ type Tab = {
 const TABS: readonly Tab[] = [
   { href: "/", label: "Home", icon: House },
   { href: "/roleplay", label: "Roleplay", icon: Theater },
-  { href: "/friends", label: "Friends", icon: Users },
+  { href: "/groups", label: "Groups", icon: Users },
   { href: "/profile", label: "Profile", icon: CircleUser },
 ];
 
 function isActive(pathname: string, href: string): boolean {
-  if (href === "/") return pathname === "/";
+  // Friends and people's profiles are pushed from Home.
+  if (href === "/") return pathname === "/" || pathname === "/friends" || pathname.startsWith("/u/");
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 

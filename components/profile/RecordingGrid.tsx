@@ -10,6 +10,7 @@ import { AudioPlayer } from "@/components/audio/AudioPlayer";
 import { Waveform } from "@/components/audio/Waveform";
 import { EmptyState } from "@/components/EmptyState";
 import { BottomSheet } from "@/components/ui/BottomSheet";
+import { ShareSettings } from "@/components/record/ShareSettings";
 
 /** 3-column grid of past recordings. Tap a tile for a sheet with the prompt and player. */
 export function RecordingGrid({ recordings }: { recordings: readonly SavedRecording[] }) {
@@ -81,6 +82,14 @@ export function RecordingGrid({ recordings }: { recordings: readonly SavedRecord
             <p className="mt-xs text-display-sm text-ink">{open.promptText}</p>
             <div className="mt-lg">
               <AudioPlayer id={open.id} src={open.src} durationMs={open.durationMs} label="this recording" />
+            </div>
+            <div className="mt-lg">
+              <ShareSettings
+                key={open.id}
+                recordingId={open.id}
+                initial={{ isPublic: open.isPublic, groupIds: open.groupIds }}
+                hidden={open.hidden}
+              />
             </div>
           </>
         )}

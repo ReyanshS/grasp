@@ -7,14 +7,16 @@ import { localDateString } from "@/lib/format";
 import { isQueuedRecording } from "@/lib/upload-queue";
 import { useQueuedItems } from "@/hooks/useUploadQueue";
 import { useLocalBlobUrl } from "@/hooks/useLocalBlobUrl";
-import { RecordLink } from "@/components/audio/RecordButton";
+import { useProfileStats } from "@/hooks/useProfileStats";
+import { stopPlayback } from "@/lib/audio-manager";
 import { UploadStatusBanner } from "@/components/UploadStatusBanner";
-import { PromptCard, PromptCardSkeleton, type TodaysRecording } from "@/components/home/PromptCard";
+import { DoneCard, PromptCard, PromptCardSkeleton, type TodaysRecording } from "@/components/home/PromptCard";
+import { ShareSettings } from "@/components/record/ShareSettings";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { Button } from "@/components/ui/Button";
 import { ErrorBanner } from "@/components/ui/ErrorBanner";
 
-type SavedToday = { id: string; durationMs: number; storagePath: string };
+type SavedToday = { id: string; durationMs: number; storagePath: string; share: NonNullable<TodaysRecording["share"]> };
 
 const noSubscribe = () => () => {};
 
@@ -27,6 +29,8 @@ export function TodayPanel() {
   const [rerollOpen, setRerollOpen] = useState(false);
   const [rerolling, setRerolling] = useState(false);
   const [rerollError, setRerollError] = useState<string | null>(null);
+  const [shareOpen, setShareOpen] = useState(false);
+  const stats = useProfileStats();
 
   const queued = useQueuedItems();
   const queuedToday = queued?.filter(isQueuedRecording).find((item) => item.localDate === localDate) ?? null;
@@ -47,7 +51,7 @@ export function TodayPanel() {
     // Today's saved recording (latest), with a signed URL ready before anyone taps play.
     const { data } = await supabase
       .from("recordings")
-      .select("id, duration_ms, storage_path")
+      .select("id, duration_ms, storage_path, is_public, hidden_at, recording_groups(group_id, groups(name))")
       .eq("local_date", localDate)
       .order("created_at", { ascending: false })
       .limit(1)
@@ -58,7 +62,17 @@ export function TodayPanel() {
     }
     const { data: signed } = await supabase.storage.from("recordings").createSignedUrl(data.storage_path, 600);
     setSaved({
-      row: { id: data.id, durationMs: data.duration_ms, storagePath: data.storage_path },
+      row: {
+        id: data.id,
+        durationMs: data.duration_ms,
+        storagePath: data.storage_path,
+        share: {
+          isPublic: data.is_public,
+          groupIds: data.recording_groups.map((g) => g.group_id),
+          groupNames: data.recording_groups.map((g) => g.groups?.name ?? "").filter(Boolean),
+          hidden: data.hidden_at !== null,
+        },
+      },
       src: signed?.signedUrl ?? null,
     });
   }, [localDate]);
@@ -81,13 +95,14 @@ export function TodayPanel() {
   }
 
   const done: TodaysRecording | null = queuedToday
-    ? { id: queuedToday.id, durationMs: queuedToday.durationMs, src: queuedSrc }
+    ? { id: queuedToday.id, durationMs: queuedToday.durationMs, src: queuedSrc, share: null }
     : saved?.row
-      ? { id: saved.row.id, durationMs: saved.row.durationMs, src: saved.src }
+      ? { id: saved.row.id, durationMs: saved.row.durationMs, src: saved.src, share: saved.row.share }
       : null;
+  const streak = stats && localDate ? { days: stats.days, week: stats.week, today: localDate } : null;
 
   return (
-    <div className="flex flex-col gap-lg">
+    <div className="flex flex-col gap-base">
       <UploadStatusBanner />
 
       <div className="px-base">
@@ -101,22 +116,39 @@ export function TodayPanel() {
           >
             We couldn&apos;t load today&apos;s prompt. Check your connection.
           </ErrorBanner>
+        ) : prompt && done ? (
+          <DoneCard prompt={prompt} done={done} streak={streak} onShare={() => setShareOpen(true)} />
         ) : prompt ? (
-          <PromptCard prompt={prompt} done={done} onReroll={() => setRerollOpen(true)} />
+          <PromptCard prompt={prompt} onReroll={() => setRerollOpen(true)} />
         ) : (
           <PromptCardSkeleton />
         )}
       </div>
 
-      {prompt && (
-        <div className="flex flex-col items-center gap-md pt-sm">
-          <RecordLink
-            href={`/record?prompt=${prompt.id}`}
-            label={done ? "Record another answer" : "Record your answer"}
+      <BottomSheet
+        open={shareOpen}
+        onClose={() => {
+          stopPlayback();
+          setShareOpen(false);
+        }}
+        title="Who can hear this"
+      >
+        {done?.share && (
+          <ShareSettings
+            key={done.id}
+            recordingId={done.id}
+            initial={{ isPublic: done.share.isPublic, groupIds: done.share.groupIds }}
+            hidden={done.share.hidden}
+            onSaved={(value, groupNames) =>
+              setSaved((current) =>
+                current?.row
+                  ? { ...current, row: { ...current.row, share: { ...current.row.share, ...value, groupNames } } }
+                  : current,
+              )
+            }
           />
-          <p className="text-micro-label uppercase text-muted">{done ? "Record again" : "Tap to answer"}</p>
-        </div>
-      )}
+        )}
+      </BottomSheet>
 
       <BottomSheet open={rerollOpen} onClose={() => setRerollOpen(false)} title="Get a new prompt?">
         <p className="text-body-md text-body">

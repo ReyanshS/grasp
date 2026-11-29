@@ -1,11 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { UserCheck, UserPlus, Users } from "lucide-react";
+import { ChevronLeft, UserCheck, UserPlus, Users } from "lucide-react";
 import { useFriends } from "@/hooks/useFriends";
 import { EmptyState } from "@/components/EmptyState";
-import { LargeTitle } from "@/components/LargeTitle";
 import { TopBar } from "@/components/TopBar";
 import { Button } from "@/components/ui/Button";
 import { ErrorBanner } from "@/components/ui/ErrorBanner";
@@ -17,14 +17,15 @@ import { RequestList } from "@/components/friends/RequestList";
 
 type Tab = "friends" | "requests";
 
-/** Friends tab: your friends, requests, and adding someone by exact username. */
+/** Friends (pushed from Home): your friends, requests, and adding someone by exact username. */
 export function FriendsScreen({ myUsername }: { myUsername: string }) {
   const { overview, error, reload } = useFriends();
-  const [tab, setTab] = useState<Tab>("friends");
+  const searchParams = useSearchParams();
+  // Home's requests row links to /friends?tab=requests.
+  const [tab, setTab] = useState<Tab>(() => (searchParams.get("tab") === "requests" ? "requests" : "friends"));
   const [retrying, setRetrying] = useState(false);
 
   // Home's "Add" circle links to /friends?add=1, which opens the sheet straight away.
-  const searchParams = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
   const [addOpen, setAddOpen] = useState(() => searchParams.get("add") === "1");
@@ -51,7 +52,15 @@ export function FriendsScreen({ myUsername }: { myUsername: string }) {
     <>
       <TopBar
         title="Friends"
-        titleOnScroll
+        left={
+          <Link
+            href="/"
+            aria-label="Back to Home"
+            className="flex size-touch-min items-center justify-center rounded-full text-ink active:bg-surface-soft"
+          >
+            <ChevronLeft aria-hidden size={24} strokeWidth={1.75} />
+          </Link>
+        }
         right={
           <button
             type="button"
@@ -63,7 +72,6 @@ export function FriendsScreen({ myUsername }: { myUsername: string }) {
           </button>
         }
       />
-      <LargeTitle>Friends</LargeTitle>
 
       <SegmentedTabs
         idBase="friends"

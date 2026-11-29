@@ -18,8 +18,6 @@ type StreakCardProps = {
  * Spoken days are filled ink (selection uses ink, so Ember stays on the number).
  */
 export function StreakCard({ days, activeToday, week, today }: StreakCardProps) {
-  const spoken = new Set(week);
-  const dates = Array.from({ length: 7 }, (_, i) => shiftDate(today, i - 6));
   const status = activeToday ? "You spoke today" : days > 0 ? "Speak today to keep it" : "Speak today to start one";
 
   return (
@@ -47,30 +45,39 @@ export function StreakCard({ days, activeToday, week, today }: StreakCardProps) 
         </p>
       </div>
 
-      <ol className="mt-lg grid grid-cols-7 gap-xs" aria-label="Last 7 days">
-        {dates.map((date) => {
-          const didSpeak = spoken.has(date);
-          const isToday = date === today;
-          const weekday = formatLocalDate(date, { weekday: "long" });
-          const ring = didSpeak
-            ? "bg-ink text-on-ink"
-            : isToday
-              ? "border border-dashed border-border-strong"
-              : "border border-hairline";
-          return (
-            <li key={date} className="flex flex-col items-center gap-xs">
-              <span className="sr-only">{`${isToday ? "Today" : weekday}, ${didSpeak ? "spoke" : "no practice"}`}</span>
-              <span aria-hidden className={`flex size-avatar-sm items-center justify-center rounded-full ${ring}`}>
-                {didSpeak && <Check size={16} strokeWidth={2.25} />}
-              </span>
-              <span aria-hidden className={`text-caption-sm ${isToday ? "font-semibold text-ink" : "text-muted"}`}>
-                {formatLocalDate(date, { weekday: "narrow" })}
-              </span>
-            </li>
-          );
-        })}
-      </ol>
+      <WeekDots week={week} today={today} className="mt-lg" />
     </section>
+  );
+}
+
+/** This week's days: spoken days filled ink with a check, today dashed if not yet. */
+export function WeekDots({ week, today, className = "" }: { week: readonly string[]; today: string; className?: string }) {
+  const spoken = new Set(week);
+  const dates = Array.from({ length: 7 }, (_, i) => shiftDate(today, i - 6));
+  return (
+    <ol className={`grid grid-cols-7 gap-xs ${className}`} aria-label="Last 7 days">
+      {dates.map((date) => {
+        const didSpeak = spoken.has(date);
+        const isToday = date === today;
+        const weekday = formatLocalDate(date, { weekday: "long" });
+        const ring = didSpeak
+          ? "bg-ink text-on-ink"
+          : isToday
+            ? "border border-dashed border-border-strong"
+            : "border border-hairline";
+        return (
+          <li key={date} className="flex flex-col items-center gap-xs">
+            <span className="sr-only">{`${isToday ? "Today" : weekday}, ${didSpeak ? "spoke" : "no practice"}`}</span>
+            <span aria-hidden className={`flex size-avatar-sm items-center justify-center rounded-full ${ring}`}>
+              {didSpeak && <Check size={16} strokeWidth={2.25} />}
+            </span>
+            <span aria-hidden className={`text-caption-sm ${isToday ? "font-semibold text-ink" : "text-muted"}`}>
+              {formatLocalDate(date, { weekday: "narrow" })}
+            </span>
+          </li>
+        );
+      })}
+    </ol>
   );
 }
 

@@ -1,8 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { Ellipsis } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { profileHref } from "@/lib/feed";
 import { firstName, removeFriendship, type Person } from "@/lib/friends";
 import { Avatar } from "@/components/ui/Avatar";
 import { BottomSheet } from "@/components/ui/BottomSheet";
@@ -24,14 +26,16 @@ export function FriendList({ friends, onChanged }: FriendListProps) {
       <ul>
         {friends.map((friend) => (
           <li key={friend.friendshipId} className={LIST_ROW}>
-            <Avatar name={friend.displayName} size="md" spokeToday={friend.spokeToday} />
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-title-md text-ink">{friend.displayName}</p>
-              <p className="truncate text-caption-sm text-muted">
-                @{friend.username}
-                {friend.spokeToday && " · Spoke today"}
-              </p>
-            </div>
+            <Link href={profileHref(friend.username)} className="flex min-w-0 flex-1 items-center gap-md">
+              <Avatar name={friend.displayName} size="md" spokeToday={friend.spokeToday} />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-title-md text-ink">{friend.displayName}</span>
+                <span className="block truncate text-caption-sm text-muted">
+                  @{friend.username}
+                  {friend.spokeToday && " · Spoke today"}
+                </span>
+              </span>
+            </Link>
             <button
               type="button"
               aria-label={`Options for ${friend.displayName}`}
