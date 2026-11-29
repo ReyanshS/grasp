@@ -2,6 +2,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Json } from "@/lib/database.types";
 
 // Shared by the judge (server) and the recap screen (client). Nothing server-only in here.
+// Despite the "debate" names (kept to match the tables), this covers AI feedback on any roleplay:
+// debates get a verdict (scores + winner); regular scenes get feedback only.
 
 type Client = SupabaseClient<Database>;
 
@@ -102,8 +104,8 @@ export type DebateResult =
   | { status: "failed"; error: JudgeError }
   | {
       status: "done";
-      winner: DebateWinner;
-      scores: DebateScores;
+      /** Debates only. Regular roleplay scenes get feedback with no scores or winner. */
+      verdict: { winner: DebateWinner; scores: DebateScores } | null;
       analysisA: string;
       analysisB: string;
     };
@@ -127,11 +129,14 @@ export async function fetchDebateResult(supabase: Client, roleplayId: string): P
   }
   if (data.status === "failed") return { status: "failed", error: toJudgeError(data.error) };
 
-  const scores = parseScores(data.scores);
-  if (!scores || !data.winner || data.analysis_a === null || data.analysis_b === null) {
-    return { status: "failed", error: "failed" };
+  if (data.analysis_a === null || data.analysis_b === null) return { status: "failed", error: "failed" };
+  let verdict: { winner: DebateWinner; scores: DebateScores } | null = null;
+  if (data.winner !== null || data.scores !== null) {
+    const scores = parseScores(data.scores);
+    if (!scores || !data.winner) return { status: "failed", error: "failed" };
+    verdict = { winner: data.winner, scores };
   }
-  return { status: "done", winner: data.winner, scores, analysisA: data.analysis_a, analysisB: data.analysis_b };
+  return { status: "done", verdict, analysisA: data.analysis_a, analysisB: data.analysis_b };
 }
 
 /** The signed-in student's own grammar tips (RLS returns nothing for anyone else's). */

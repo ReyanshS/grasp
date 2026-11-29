@@ -39,7 +39,7 @@ function InviteBody({ scene }: { scene: Scene }) {
   const [friendId, setFriendId] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
-  // Opt-in: off until the inviter turns it on. Debates only.
+  // Opt-in: off until the inviter turns it on.
   const [aiJudge, setAiJudge] = useState(false);
   const isDebate = scene.kind === "debate";
 
@@ -50,7 +50,7 @@ function InviteBody({ scene }: { scene: Scene }) {
     if (!chosen) return;
     setSending(true);
     setSendError(null);
-    const result = await inviteToRoleplay(createClient(), scene.id, chosen.userId, isDebate && aiJudge);
+    const result = await inviteToRoleplay(createClient(), scene.id, chosen.userId, aiJudge);
     if (!result.ok) {
       setSending(false);
       setSendError(
@@ -83,24 +83,26 @@ function InviteBody({ scene }: { scene: Scene }) {
         <p className="text-body-sm text-muted">You speak first. {scene.turnsPerRole} turns each, up to 45 seconds a turn.</p>
       </div>
 
-      {isDebate && (
-        <section aria-labelledby="invite-judge-label" className="flex flex-col gap-xs">
-          <p id="invite-judge-label" className="text-micro-label uppercase text-muted">
-            Judge
+      <section aria-labelledby="invite-judge-label" className="flex flex-col gap-xs">
+        <p id="invite-judge-label" className="text-micro-label uppercase text-muted">
+          {isDebate ? "Judge" : "Feedback"}
+        </p>
+        <div>
+          <AiJudgeChip isDebate={isDebate} on={aiJudge} onToggle={() => setAiJudge((on) => !on)} />
+        </div>
+        {aiJudge ? (
+          <>
+            <AiJudgeNote isDebate={isDebate} />
+            <p className="text-body-sm text-muted">Your friend sees this before they accept.</p>
+          </>
+        ) : (
+          <p className="text-body-sm text-muted">
+            {isDebate
+              ? "Turn it on to get a winner and grammar tips at the end."
+              : "Turn it on to get feedback and grammar tips at the end."}
           </p>
-          <div>
-            <AiJudgeChip on={aiJudge} onToggle={() => setAiJudge((on) => !on)} />
-          </div>
-          {aiJudge ? (
-            <>
-              <AiJudgeNote />
-              <p className="text-body-sm text-muted">Your friend sees this before they accept.</p>
-            </>
-          ) : (
-            <p className="text-body-sm text-muted">Turn it on to get a winner and grammar tips at the end.</p>
-          )}
-        </section>
-      )}
+        )}
+      </section>
 
       <section aria-labelledby="invite-friends-label">
         <p id="invite-friends-label" className="text-micro-label uppercase text-muted">

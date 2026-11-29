@@ -104,7 +104,7 @@ export function RecapView({ detail }: { detail: RoleplayDetail }) {
         </>
       )}
 
-      {detail.scene.kind === "debate" && detail.aiJudge && <DebateResult detail={detail} />}
+      {detail.aiJudge && <DebateResult detail={detail} />}
 
       <Link
         href={`/roleplay/new?topic=${detail.scene.topicId}`}

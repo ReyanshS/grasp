@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { firstName } from "@/lib/friends";
 import { fetchAiJudge, fetchScene, respondToRoleplay, type Scene } from "@/lib/roleplay";
-import { AiJudgeNote } from "@/components/roleplay/AiJudge";
+import { AiJudgeNote, aiLabel } from "@/components/roleplay/AiJudge";
 import { createClient } from "@/lib/supabase/client";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { Button } from "@/components/ui/Button";
@@ -152,9 +152,9 @@ function Body({ invite, onDeclined, onClose }: { invite: InviteToAnswer; onDecli
         </div>
       )}
       {aiJudge && (
-        <section aria-label="AI judge is on" className="flex flex-col gap-xs">
-          <p className="text-micro-label uppercase text-muted">AI judge is on</p>
-          <AiJudgeNote />
+        <section aria-label={`${scene ? aiLabel(isDebate) : "AI"} is on`} className="flex flex-col gap-xs">
+          <p className="text-micro-label uppercase text-muted">{scene ? aiLabel(isDebate) : "AI"} is on</p>
+          <AiJudgeNote isDebate={scene ? isDebate : null} />
           <p className="text-body-sm text-muted">By accepting, you agree to this. If you don&apos;t want it, decline.</p>
         </section>
       )}

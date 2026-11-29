@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { Gavel, Pause, Play } from "lucide-react";
+import { Gavel, MessageSquareText, Pause, Play } from "lucide-react";
 import { getPlayback, getServerPlayback, subscribePlayback, togglePlayback } from "@/lib/audio-manager";
 import {
   RUBRIC,
@@ -18,6 +18,7 @@ import {
 import { firstName } from "@/lib/friends";
 import type { RoleplayDetail } from "@/lib/roleplay";
 import { createClient } from "@/lib/supabase/client";
+import { aiLabel } from "@/components/roleplay/AiJudge";
 import { Button } from "@/components/ui/Button";
 import { ErrorBanner } from "@/components/ui/ErrorBanner";
 import { Skeleton } from "@/components/ui/Skeleton";
@@ -28,23 +29,34 @@ type View =
   | { kind: "error"; error: JudgeError | "load" }
   | { kind: "done"; result: Extract<Result, { status: "done" }> };
 
-const ERROR_TEXT: Record<JudgeError | "load", string> = {
-  too_short: "There isn't enough to judge. Both of you need to speak at least once.",
-  ai_unavailable: "The AI judge needs internet and couldn't be reached. Try again when you're online.",
-  not_configured: "The AI judge isn't set up on this server yet.",
-  failed: "Something went wrong while judging. Try again.",
-  load: "We couldn't load the judge's result. Check your connection.",
-};
+/** `label` is "AI judge" (debates) or "AI feedback" (regular scenes). */
+function errorText(error: JudgeError | "load", label: string): string {
+  switch (error) {
+    case "too_short":
+      return "There isn't enough to give feedback on. Both of you need to speak at least once.";
+    case "ai_unavailable":
+      return `The ${label} needs internet and couldn't be reached. Try again when you're online.`;
+    case "not_configured":
+      return `The ${label} isn't set up on this server yet.`;
+    case "failed":
+      return "Something went wrong. Try again.";
+    case "load":
+      return `We couldn't load the ${label}. Check your connection.`;
+  }
+}
 
 /** Errors that a retry can fix. */
 const RETRYABLE = new Set<JudgeError | "load">(["ai_unavailable", "failed", "load"]);
 
 /**
- * The AI judge's result on a finished debate: winner, rubric scores and an analysis of each side
- * (both students see these), then the student's own grammar tips (only they see them; RLS).
- * Starts judging if nobody has yet. Realtime updates the partner's screen when it finishes.
+ * AI result on a finished roleplay the two students opted in to. Debates: winner, rubric scores and
+ * an analysis of each side. Regular scenes: the analysis only (no scores, no winner). Both students
+ * see that part; each sees only their own grammar tips (RLS).
+ * Starts the AI if nobody has yet. Realtime updates the partner's screen when it finishes.
  */
 export function DebateResult({ detail }: { detail: RoleplayDetail }) {
+  const isDebate = detail.scene.kind === "debate";
+  const label = aiLabel(isDebate);
   const [view, setView] = useState<View>({ kind: "loading" });
   const [tips, setTips] = useState<GrammarTip[] | null>(null);
   const started = useRef(false);
@@ -120,8 +132,12 @@ export function DebateResult({ detail }: { detail: RoleplayDetail }) {
   return (
     <section aria-labelledby="judge-heading" className="flex flex-col gap-md">
       <h2 id="judge-heading" className="flex items-center gap-sm text-micro-label uppercase text-muted">
-        <Gavel aria-hidden size={22} strokeWidth={1.75} />
-        AI judge
+        {isDebate ? (
+          <Gavel aria-hidden size={22} strokeWidth={1.75} />
+        ) : (
+          <MessageSquareText aria-hidden size={22} strokeWidth={1.75} />
+        )}
+        {label}
       </h2>
 
       {view.kind === "loading" ? (
@@ -131,7 +147,7 @@ export function DebateResult({ detail }: { detail: RoleplayDetail }) {
         </div>
       ) : view.kind === "judging" ? (
         <div role="status" aria-busy="true" className="flex flex-col gap-sm rounded-md bg-surface-soft p-base">
-          <p className="text-title-md text-ink">Judging your debate…</p>
+          <p className="text-title-md text-ink">{isDebate ? "Judging your debate…" : "Writing your feedback…"}</p>
           <p className="text-body-sm text-muted">This can take up to a minute. You can leave and come back.</p>
           <Skeleton className="mt-xs h-base w-full" />
           <Skeleton className="h-base w-3/4" />
@@ -146,7 +162,7 @@ export function DebateResult({ detail }: { detail: RoleplayDetail }) {
             ) : undefined
           }
         >
-          {ERROR_TEXT[view.error]}
+          {errorText(view.error, label)}
         </ErrorBanner>
       ) : (
         <Verdict detail={detail} result={view.result} tips={tips} />
@@ -167,15 +183,41 @@ function Verdict({
   const mySide: DebateSide = detail.iAmA ? "a" : "b";
   const partnerSide: DebateSide = detail.iAmA ? "b" : "a";
   const partner = firstName(detail.partner.displayName);
-  const myTotal = sideTotal(result.scores[mySide]);
-  const partnerTotal = sideTotal(result.scores[partnerSide]);
-
-  const headline =
-    result.winner === "draw" ? "It's a draw" : result.winner === mySide ? "You won" : `${partner} won this time`;
-  const winnerRole = result.winner === "draw" ? null : result.winner === "a" ? detail.scene.roleA : detail.scene.roleB;
 
   return (
     <div className="flex flex-col gap-lg">
+      {/* Debates only. Regular scenes are practice: feedback with no scores or winner. */}
+      {result.verdict && <Scoreboard detail={detail} verdict={result.verdict} />}
+
+      <div className="flex flex-col gap-md">
+        <Analysis title={`You · ${detail.myRole}`} text={mySide === "a" ? result.analysisA : result.analysisB} />
+        <Analysis
+          title={`${partner} · ${detail.partnerRole}`}
+          text={partnerSide === "a" ? result.analysisA : result.analysisB}
+        />
+      </div>
+
+      <Tips detail={detail} tips={tips} />
+    </div>
+  );
+}
+
+type VerdictData = NonNullable<Extract<Result, { status: "done" }>["verdict"]>;
+
+/** Debate winner headline + rubric table. */
+function Scoreboard({ detail, verdict }: { detail: RoleplayDetail; verdict: VerdictData }) {
+  const mySide: DebateSide = detail.iAmA ? "a" : "b";
+  const partnerSide: DebateSide = detail.iAmA ? "b" : "a";
+  const partner = firstName(detail.partner.displayName);
+  const myTotal = sideTotal(verdict.scores[mySide]);
+  const partnerTotal = sideTotal(verdict.scores[partnerSide]);
+
+  const headline =
+    verdict.winner === "draw" ? "It's a draw" : verdict.winner === mySide ? "You won" : `${partner} won this time`;
+  const winnerRole = verdict.winner === "draw" ? null : verdict.winner === "a" ? detail.scene.roleA : detail.scene.roleB;
+
+  return (
+    <>
       <div>
         <p className="text-display-lg text-ink">{headline}</p>
         <p className="mt-xxs text-body-sm text-muted">
@@ -206,23 +248,13 @@ function Verdict({
                 <span className="block text-title-sm text-ink">{label}</span>
                 <span className="block text-caption-sm text-muted">{help}</span>
               </th>
-              <td className="py-sm text-right text-title-md text-ink">{result.scores[mySide][key]}</td>
-              <td className="py-sm text-right text-title-md text-ink">{result.scores[partnerSide][key]}</td>
+              <td className="py-sm text-right text-title-md text-ink">{verdict.scores[mySide][key]}</td>
+              <td className="py-sm text-right text-title-md text-ink">{verdict.scores[partnerSide][key]}</td>
             </tr>
           ))}
         </tbody>
       </table>
-
-      <div className="flex flex-col gap-md">
-        <Analysis title={`You · ${detail.myRole}`} text={mySide === "a" ? result.analysisA : result.analysisB} />
-        <Analysis
-          title={`${partner} · ${detail.partnerRole}`}
-          text={partnerSide === "a" ? result.analysisA : result.analysisB}
-        />
-      </div>
-
-      <Tips detail={detail} tips={tips} />
-    </div>
+    </>
   );
 }
 

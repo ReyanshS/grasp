@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { GroqError, GroqNotConfiguredError } from "@/lib/ai/groq";
-import { judgeDebate, type JudgeInput } from "@/lib/ai/judge";
+import { judgeRoleplay, type JudgeInput } from "@/lib/ai/judge";
 import { transcribeTurn } from "@/lib/ai/transcribe";
 import { PENDING_STALE_MS, type DebateSide, type JudgeError } from "@/lib/debate";
 import { isUuid } from "@/lib/roleplay";
@@ -15,7 +15,8 @@ function fail(status: number, error: JudgeError | "forbidden" | "signed-out" | "
 }
 
 /**
- * Judges a finished debate whose two students both agreed to the AI judge.
+ * AI feedback on a finished roleplay whose two students both agreed to it (`ai_judge`).
+ * Debates get rubric scores + a winner + feedback; regular scenes get feedback only.
  *
  * Privacy: who is asking comes only from the verified session. Turns and audio are read with the
  * student's own session (RLS: participants only), so this route can't read a debate they aren't in.
@@ -42,12 +43,12 @@ export async function POST(request: Request, ctx: { params: Promise<{ id: string
   // RLS returns the roleplay only to its two participants.
   const { data: roleplay, error: roleplayError } = await supabase
     .from("roleplays")
-    .select("id, status, ai_judge, scenes(title, kind, level, role_a, role_a_brief, role_b, role_b_brief)")
+    .select("id, status, ai_judge, scenes(title, kind, goal, level, role_a, role_a_brief, role_b, role_b_brief)")
     .eq("id", id)
     .maybeSingle();
   if (roleplayError) return fail(500, "failed");
   if (!roleplay || !roleplay.scenes) return fail(404, "not-found");
-  if (roleplay.scenes.kind !== "debate" || !roleplay.ai_judge) return fail(400, "not-judged");
+  if (!roleplay.ai_judge) return fail(400, "not-judged");
   if (roleplay.status !== "finished") return fail(409, "not-finished");
 
   const { data: existing } = await supabase.from("debate_results").select("status").eq("roleplay_id", id).maybeSingle();
@@ -114,7 +115,9 @@ export async function POST(request: Request, ctx: { params: Promise<{ id: string
 
     const scene = roleplay.scenes;
     const input: JudgeInput = {
+      mode: scene.kind === "debate" ? "debate" : "feedback",
       title: scene.title,
+      goal: scene.goal,
       level: scene.level,
       sides: {
         a: { role: scene.role_a, brief: scene.role_a_brief },
@@ -122,7 +125,7 @@ export async function POST(request: Request, ctx: { params: Promise<{ id: string
       },
       turns: transcribed,
     };
-    const judgment = await judgeDebate(input);
+    const judgment = await judgeRoleplay(input);
 
     // The participants' ids, from the database (not the request), for their private tips.
     const { data: people, error: peopleError } = await admin
@@ -146,8 +149,9 @@ export async function POST(request: Request, ctx: { params: Promise<{ id: string
       .from("debate_results")
       .update({
         status: "done",
-        winner: judgment.winner,
-        scores: judgment.scores,
+        // Null for regular scenes (feedback only).
+        winner: judgment.verdict?.winner ?? null,
+        scores: judgment.verdict?.scores ?? null,
         analysis_a: judgment.analysis.a,
         analysis_b: judgment.analysis.b,
         error: null,

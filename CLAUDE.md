@@ -121,6 +121,9 @@ and the other way around. If one can't play the other's format, tell me before w
   religious or otherwise heavy topics.
 - Optional AI judge, opt-in per debate: the inviter turns it on, the friend sees what it does before
   accepting (accepting = consent). `ai_judge` is fixed when the invite is created.
+- Regular roleplay scenes have the same opt-in, called "AI feedback": an analysis of each person and
+  private grammar tips, with no scores and no winner (practice, not a contest). Same route and
+  tables; `debate_results.winner` / `scores` are null for these.
 - After the debate: `app/api/debate/[id]/judge/route.ts` transcribes each turn (Groq Whisper, tuned
   to keep the student's mistakes; see `lib/ai/transcribe.ts`), scores both sides with Groq
   (`lib/ai/judge.ts`) on the rubric in `lib/debate.ts`, and stores the result. The winner is
@@ -145,7 +148,7 @@ and the other way around. If one can't play the other's format, tell me before w
 - The full Friends screen is `/friends`, opened from Home's friends row.
 
 ### Not in MVP (do not build yet)
-Transcription and AI feedback / speech analysis anywhere except the debate AI judge (5b), AI roleplay
+Transcription and AI feedback / speech analysis anywhere except opted-in roleplays and debates (5b), AI roleplay
 partner, push notifications, reactions, comments, user-made groups, teacher view, live calls, free-text chat.
 
 ## Data model (Postgres)
@@ -185,7 +188,7 @@ Seed: 60+ prompts, all 8 topics + Debates, 3+ scenes per topic (from `/data/scen
   `lib/supabase/admin.ts` (`import "server-only"`) and used only by account deletion
   (`app/api/account/route.ts`) and to write debate results (`app/api/debate/[id]/judge/route.ts`),
   with the user id taken from the verified session; and `GROQ_API_KEY`, read only in `lib/ai/groq.ts`.
-- Debate AI judge: audio goes to Groq only for debates where both students opted in. Transcripts are
+- AI judge / AI feedback: audio goes to Groq only for roleplays and debates where both students opted in. Transcripts are
   never stored or logged. Grammar tips are private to each student. Turn on Groq's strictest
   data-retention setting in its console.
 - Sharing is opt-in per recording; the default is Only me. Feeds and profiles are for signed-in users only.

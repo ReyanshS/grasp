@@ -40,8 +40,12 @@ export function BriefCard({ detail, defaultOpen }: { detail: RoleplayDetail; def
             {firstName(detail.partner.displayName)} is {isDebate ? "on " + detail.partnerRole : "the " + lowerRole(detail.partnerRole)}.{" "}
             {detail.iAmA ? "You speak first." : `${firstName(detail.partner.displayName)} speaks first.`}
           </p>
-          {isDebate && detail.aiJudge && (
-            <p className="text-body-sm text-muted">AI judge is on: you&apos;ll get scores, a winner and grammar tips at the end.</p>
+          {detail.aiJudge && (
+            <p className="text-body-sm text-muted">
+              {isDebate
+                ? "AI judge is on: you'll get scores, a winner and grammar tips at the end."
+                : "AI feedback is on: you'll get feedback and grammar tips at the end."}
+            </p>
           )}
         </div>
       )}
