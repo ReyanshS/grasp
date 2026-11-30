@@ -21,12 +21,12 @@ function scopeKey(scope: FeedScope | null): string {
   if (!scope) return "";
   if (scope.kind === "group") return `group:${scope.groupId}`;
   if (scope.kind === "person") return `person:${scope.username}`;
-  return "everyone";
+  return "friends";
 }
 
 function scopeFromKey(key: string): FeedScope | null {
   if (!key) return null;
-  if (key === "everyone") return { kind: "everyone" };
+  if (key === "friends") return { kind: "friends" };
   const [kind, ...rest] = key.split(":");
   const value = rest.join(":");
   if (kind === "group") return { kind: "group", groupId: Number(value) };

@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/Button";
 import { ErrorBanner } from "@/components/ui/ErrorBanner";
 import { Skeleton } from "@/components/ui/Skeleton";
 
-/** Groups tab: the language groups. (The Everyone feed lives on Home.) */
+/** Groups tab: the language groups. (The friends feed lives on Home.) */
 export function GroupsScreen() {
   const groups = useGroups();
   const [retrying, setRetrying] = useState(false);

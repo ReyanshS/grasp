@@ -136,10 +136,11 @@ and the other way around. If one can't play the other's format, tell me before w
 - Language groups are seeded by us (one for now: Spanish), each with a fixed welcome line. Users can
   join and leave them but can't create groups or write any group text.
 - When saving a daily recording, a multi-select visibility picker: Only me (default, every time) /
-  Everyone / any group the user has joined. Everyone and groups can be combined; Only me can't.
+  Friends / any group the user has joined. Friends and groups can be combined; Only me can't.
+  "Friends" means the owner's accepted friends only (`recordings.is_public`), never all users.
   The owner can change it later. First time sharing shows a one-time safety note.
-- Home: friends row (with requests and See all) at the top, then today's prompt, then the Everyone feed
-  (public posts) that loads more as you scroll.
+- Home: friends row (with requests and See all) at the top, then today's prompt, then the friends feed
+  (posts friends shared with Friends) that loads more as you scroll.
 - Groups tab: the group list; each group has its own feed (members only).
 - Feed cards: author (avatar, display name, level), prompt, playback. Options: Report (fixed reasons),
   Block. Tapping the author opens their profile.
@@ -176,8 +177,8 @@ Seed: 60+ prompts, all 8 topics + Debates, 3+ scenes per topic (from `/data/scen
 - Row Level Security on every table. Users read and write only their own rows, except:
   - `profiles`: any signed-in user can read username + display_name (for friend search).
   - `roleplays` / `roleplay_turns`: only the two participants can read; only `current_turn_user` can insert a turn.
-  - `recordings`: other signed-in users can hear a recording only when the owner shared it (Everyone, or
-    a group the viewer belongs to), it isn't hidden, the viewer hasn't reported it, and neither person
+  - `recordings`: other signed-in users can hear a recording only when the owner shared it (Friends and
+    the viewer is an accepted friend, or a group the viewer belongs to), it isn't hidden, the viewer hasn't reported it, and neither person
     has blocked the other. Others read it only through the `feed` RPC, never the table directly.
 - Storage buckets `recordings` and `roleplay-turns` are private. Paths:
   `recordings/{user_id}/{recording_id}`, `roleplay-turns/{roleplay_id}/{turn_id}`.
@@ -226,7 +227,7 @@ These rules always apply on top of DESIGN.md:
 
 ## Screens
 
-Home (friends row, streak, today's prompt, record button, Everyone feed) · Record · Recording history ·
+Home (friends row, streak, today's prompt, record button, friends feed) · Record · Recording history ·
 Roleplay inbox · Topic + scene picker · Invite friend · Roleplay turn · Roleplay recap ·
 Groups (group list) · Group feed · Someone's profile · Blocked people ·
 Friends (requests, add by username) · Profile · Sign up / log in / onboarding.

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { AlertCircle, ChevronRight, Clock, Ellipsis, Globe, Mic, Trash2 } from "lucide-react";
+import { AlertCircle, ChevronRight, Clock, Ellipsis, Mic, Trash2, Users } from "lucide-react";
 import { retryUploads } from "@/hooks/useUploadQueue";
 import { usePendingRecordings } from "@/hooks/usePendingRecordings";
 import { useLocalBlobUrl } from "@/hooks/useLocalBlobUrl";
@@ -177,7 +177,7 @@ export function HistoryList({ recordings: initial }: { recordings: readonly Save
           <ul className="divide-y divide-hairline-soft">
             <li>
               <button type="button" className={`${OPTION_ROW} text-ink`} onClick={() => setSheet({ id: saved.id, step: "share" })}>
-                <Globe aria-hidden size={22} strokeWidth={1.75} />
+                <Users aria-hidden size={22} strokeWidth={1.75} />
                 <span className="min-w-0 flex-1">
                   Who can hear this
                   <span className="block truncate text-caption-sm text-muted">

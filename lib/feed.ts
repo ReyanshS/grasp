@@ -31,7 +31,7 @@ export type Post = {
   src: string | null;
 };
 
-export type FeedScope = { kind: "everyone" } | { kind: "group"; groupId: number } | { kind: "person"; username: string };
+export type FeedScope = { kind: "friends" } | { kind: "group"; groupId: number } | { kind: "person"; username: string };
 
 /** One page of posts I'm allowed to hear, newest first. Pass the last post's createdAt to page. */
 export async function fetchFeed(supabase: Client, scope: FeedScope, before?: string): Promise<Post[]> {
@@ -92,9 +92,9 @@ export async function setVisibility(supabase: Client, recordingId: string, v: Vi
   if (error) throw new Error("Could not change who can hear this.");
 }
 
-/** "Only me", "Everyone · Spanish speakers", ... */
+/** "Only me", "Friends · Spanish speakers", ... (isPublic = shared with my friends) */
 export function visibilityLabel(isPublic: boolean, groupNames: readonly string[]): string {
-  const parts = [...(isPublic ? ["Everyone"] : []), ...groupNames];
+  const parts = [...(isPublic ? ["Friends"] : []), ...groupNames];
   return parts.length ? parts.join(" · ") : "Only me";
 }
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Globe, Languages, Lock, ShieldCheck, type LucideIcon } from "lucide-react";
+import { Languages, Lock, ShieldCheck, Users, type LucideIcon } from "lucide-react";
 import { isPrivate, PRIVATE, type Visibility } from "@/lib/feed";
 import type { Group } from "@/lib/groups";
 import { readShareNoteSeen, rememberShareNoteSeen } from "@/lib/share-note";
@@ -47,8 +47,8 @@ export function VisibilityPicker({ value, onChange, groups, idBase }: Visibility
       <div role="group" aria-labelledby={labelId} className="mt-xs flex flex-wrap gap-x-sm">
         <Chip icon={Lock} label="Only me" pressed={isPrivate(value)} onPress={() => onChange(PRIVATE)} />
         <Chip
-          icon={Globe}
-          label="Everyone"
+          icon={Users}
+          label="Friends"
           pressed={value.isPublic}
           onPress={() => share({ ...value, isPublic: !value.isPublic })}
         />
@@ -76,7 +76,8 @@ export function VisibilityPicker({ value, onChange, groups, idBase }: Visibility
         <div className="flex gap-md rounded-md bg-surface-soft p-base text-body-sm text-ink">
           <ShieldCheck aria-hidden size={24} strokeWidth={1.75} className="shrink-0" />
           <p>
-            People on Grasp can hear posts you share. Don&apos;t say your full name, school, address or phone number.
+            Your friends can hear posts you share with Friends, and members can hear posts you share with a group.
+            Don&apos;t say your full name, school, address or phone number.
             You can change who hears it later, and anyone can report a post.
           </p>
         </div>

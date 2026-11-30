@@ -2,10 +2,10 @@
 
 import { useFriends } from "@/hooks/useFriends";
 import { FriendsRow } from "@/components/home/FriendsRow";
-import { EveryoneFeed } from "@/components/home/EveryoneFeed";
+import { FriendsFeed } from "@/components/home/FriendsFeed";
 import { TodayPanel } from "@/components/home/TodayPanel";
 
-/** Home below the title: friends, today's prompt, then the Everyone feed (scrolls forever). */
+/** Home below the title: friends, today's prompt, then the friends feed (scrolls forever). */
 export function HomeBody() {
   const friends = useFriends();
   return (
@@ -16,7 +16,7 @@ export function HomeBody() {
       <div className="pb-xxl">
         <TodayPanel />
       </div>
-      <EveryoneFeed />
+      <FriendsFeed />
     </>
   );
 }
