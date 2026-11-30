@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createStore, del, entries, get, set, type UseStore } from "idb-keyval";
 import type { Database } from "@/lib/database.types";
+import { notifyRecording, notifyRoleplay } from "@/lib/push/client";
 
 /**
  * The upload queue. "The app must never lose a recording."
@@ -294,6 +295,10 @@ async function processAll(supabase: SupabaseClient<Database>): Promise<ProcessRe
       else await uploadTurn(supabase, item);
       await del(id, queueStore());
       uploaded++;
+      // Tell the partner it's their turn / the group there's a new post. Best effort; the server
+      // sends each notification once, so a retry after an earlier attempt never notifies twice.
+      if (item.kind === "turn") notifyRoleplay(item.roleplayId);
+      else if (item.groupIds?.length) notifyRecording(item.id);
     } catch (error) {
       const lastError = error instanceof Error ? error.message : String(error);
       const next: QueueItem =

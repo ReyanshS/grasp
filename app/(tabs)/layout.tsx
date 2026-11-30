@@ -1,6 +1,7 @@
 import { TabBar } from "@/components/TabBar";
 import { EndedNotice } from "@/components/roleplay/EndedNotice";
 import { Toaster } from "@/components/ui/Toast";
+import { LiveUpdates } from "@/components/push/LiveUpdates";
 import { requireProfile } from "@/lib/auth";
 import { fetchNeedsMeCount } from "@/lib/roleplay";
 import { createClient } from "@/lib/supabase/server";
@@ -16,6 +17,7 @@ export default async function TabsLayout({ children }: Readonly<{ children: Reac
       <main className="flex flex-1 flex-col pb-tab-bar">{children}</main>
       <TabBar initialYourTurnCount={yourTurnCount} />
       <EndedNotice />
+      <LiveUpdates />
       <Toaster />
     </>
   );

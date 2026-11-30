@@ -8,6 +8,7 @@ import { firstName } from "@/lib/friends";
 import { formatLocalDate, localDateString } from "@/lib/format";
 import type { InboxItem } from "@/lib/roleplay";
 import { EmptyState } from "@/components/EmptyState";
+import { NotificationsCard } from "@/components/push/Notifications";
 import { LIST_ROW } from "@/components/friends/listRow";
 import { InviteResponseSheet, type InviteToAnswer } from "@/components/roleplay/InviteResponseSheet";
 import { YourTurnTag } from "@/components/roleplay/YourTurnTag";
@@ -61,6 +62,7 @@ export function InboxScreen() {
 
   return (
     <>
+      <NotificationsCard />
       <SegmentedTabs<Tab>
         idBase="inbox"
         label="Roleplays"

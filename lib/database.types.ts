@@ -319,6 +319,56 @@ export type Database = {
         }
         Relationships: []
       }
+      push_sent: {
+        Row: {
+          created_at: string
+          key: string
+        }
+        Insert: {
+          created_at?: string
+          key: string
+        }
+        Update: {
+          created_at?: string
+          key?: string
+        }
+        Relationships: []
+      }
+      push_subscriptions: {
+        Row: {
+          auth: string
+          created_at: string
+          endpoint: string
+          id: string
+          p256dh: string
+          user_id: string
+        }
+        Insert: {
+          auth: string
+          created_at?: string
+          endpoint: string
+          id?: string
+          p256dh: string
+          user_id: string
+        }
+        Update: {
+          auth?: string
+          created_at?: string
+          endpoint?: string
+          id?: string
+          p256dh?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "push_subscriptions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       recording_groups: {
         Row: {
           created_at: string
@@ -737,6 +787,10 @@ export type Database = {
         }[]
       }
       delete_my_account_data: { Args: never; Returns: undefined }
+      delete_push_subscription: {
+        Args: { p_endpoint: string }
+        Returns: undefined
+      }
       fill_recording_peaks: {
         Args: { p_id: string; p_peaks: number[] }
         Returns: boolean
@@ -943,6 +997,10 @@ export type Database = {
         }[]
       }
       roleplay_needs_me_count: { Args: never; Returns: number }
+      save_push_subscription: {
+        Args: { p_auth: string; p_endpoint: string; p_p256dh: string }
+        Returns: undefined
+      }
       send_friend_request: { Args: { p_username: string }; Returns: string }
       set_recording_visibility: {
         Args: { p_group_ids: number[]; p_id: string; p_public: boolean }

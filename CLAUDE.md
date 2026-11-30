@@ -132,6 +132,17 @@ and the other way around. If one can't play the other's format, tell me before w
 - Recap shows the winner, scores and an analysis of each side to both students; each student sees
   only their own grammar tips. Judging needs internet; offline it shows an error with Retry.
 
+### 5c. Notifications and live updates
+- Opt-in web push per device (Profile settings, or the card on the Roleplay inbox). iPhone needs
+  Grasp on the Home Screen (iOS 16.4+). Needs internet, so it's off at the offline demo.
+- Push only for: a roleplay/debate invite, "they accepted, you go first", "they replied, your turn"
+  (to the next speaker), and a new post in a group you're in (once per group per day). Text is the
+  friend's first name + scene or group name only. Never across a block.
+- The client pings `app/api/notify/roleplay/[id]` or `app/api/notify/recording/[id]` after acting;
+  the server works out who to notify from the database and sends each event once (`push_sent`).
+- In-app, without push: a toast when it becomes your turn, live friend requests (Realtime), and
+  feeds that check every 30 s and offer a "New posts" pill.
+
 ### 6. Groups, feed and profiles
 - Language groups are seeded by us (one for now: Spanish), each with a fixed welcome line. Users can
   join and leave them but can't create groups or write any group text.
@@ -150,7 +161,7 @@ and the other way around. If one can't play the other's format, tell me before w
 
 ### Not in MVP (do not build yet)
 Transcription and AI feedback / speech analysis anywhere except opted-in roleplays and debates (5b), AI roleplay
-partner, push notifications, reactions, comments, user-made groups, teacher view, live calls, free-text chat.
+partner, push notifications beyond 5c, reactions, comments, user-made groups, teacher view, live calls, free-text chat.
 
 ## Data model (Postgres)
 
@@ -169,6 +180,8 @@ partner, push notifications, reactions, comments, user-made groups, teacher view
 - `blocks` (blocker_id, blocked_id, created_at)
 - `debate_results` (roleplay_id, status: pending|done|failed, winner: a|b|draw, scores, analysis_a, analysis_b, error) — server-written, both participants read
 - `debate_feedback` (roleplay_id, user_id, tips) — server-written, only that user reads
+- `push_subscriptions` (id, user_id, endpoint unique, p256dh, auth) — written only via `save_push_subscription` / `delete_push_subscription`
+- `push_sent` (key, created_at) — server-only log so each notification is sent once
 
 Seed: 60+ prompts, all 8 topics + Debates, 3+ scenes per topic (from `/data/scenes.json`).
 
@@ -187,8 +200,9 @@ Seed: 60+ prompts, all 8 topics + Debates, 3+ scenes per topic (from `/data/scen
   (`sb_secret_...`) or a legacy service_role key in client code, and never commit `.env.local`.
   Server-only exceptions (no `NEXT_PUBLIC_` prefix): `SUPABASE_SECRET_KEY`, read only in
   `lib/supabase/admin.ts` (`import "server-only"`) and used only by account deletion
-  (`app/api/account/route.ts`) and to write debate results (`app/api/debate/[id]/judge/route.ts`),
-  with the user id taken from the verified session; and `GROQ_API_KEY`, read only in `lib/ai/groq.ts`.
+  (`app/api/account/route.ts`), to write debate results (`app/api/debate/[id]/judge/route.ts`)
+  and to send notifications (`app/api/notify/...`), with the user id taken from the verified session;
+  `GROQ_API_KEY`, read only in `lib/ai/groq.ts`; and `VAPID_PRIVATE_KEY`, read only in `lib/push/send.ts`.
 - AI judge / AI feedback: audio goes to Groq only for roleplays and debates where both students opted in. Transcripts are
   never stored or logged. Grammar tips are private to each student. Turn on Groq's strictest
   data-retention setting in its console.

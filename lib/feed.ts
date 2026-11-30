@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
 import type { Relation } from "@/lib/friends";
+import { notifyRecording } from "@/lib/push/client";
 
 type Client = SupabaseClient<Database>;
 type Level = Database["public"]["Enums"]["english_level"];
@@ -90,6 +91,8 @@ export async function setVisibility(supabase: Client, recordingId: string, v: Vi
     p_group_ids: v.groupIds,
   });
   if (error) throw new Error("Could not change who can hear this.");
+  // Shared with a group later: its members hear about it (once per group per day).
+  if (v.groupIds.length > 0) notifyRecording(recordingId);
 }
 
 /** "Only me", "Friends · Spanish speakers", ... (isPublic = shared with my friends) */

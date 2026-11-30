@@ -4,6 +4,9 @@ import Link from "next/link";
 import { useState } from "react";
 import { LogOut, Settings, ShieldCheck, Trash2, UserPen } from "lucide-react";
 import { logOut } from "@/lib/actions/auth";
+import { forgetThisDevice } from "@/lib/push/client";
+import { createClient } from "@/lib/supabase/client";
+import { NotificationsSetting } from "@/components/push/Notifications";
 import { DeleteAccountSheet } from "@/components/profile/DeleteAccountSheet";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 
@@ -46,7 +49,16 @@ export function ProfileSettings() {
             </Link>
           </li>
           <li>
-            <form action={logOut}>
+            <NotificationsSetting rowClassName={ROW} />
+          </li>
+          <li>
+            <form
+              action={async () => {
+                // Stop this device getting the student's notifications before the session ends.
+                await forgetThisDevice(createClient());
+                await logOut();
+              }}
+            >
               <button type="submit" className={ROW}>
                 <LogOut aria-hidden size={22} strokeWidth={1.75} />
                 Log out

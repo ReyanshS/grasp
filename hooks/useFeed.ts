@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { FEED_PAGE_SIZE, fetchFeed, type FeedScope, type Post } from "@/lib/feed";
 
@@ -15,7 +15,17 @@ export type FeedState = {
   /** Drop posts locally (after report / block) without refetching. */
   remove: (predicate: (post: Post) => boolean) => void;
   replace: (id: string, change: Partial<Post>) => void;
+  /** Newer posts found since the list was loaded (shown as a "New posts" pill, never jumped in). */
+  newCount: number;
+  /** Puts the newer posts at the top. */
+  showNew: () => void;
 };
+
+/** How often an open feed checks for new posts while the screen is visible. */
+const CHECK_EVERY_MS = 30_000;
+
+/** Fired on window when a push arrives while Grasp is open (components/push/LiveUpdates.tsx). */
+export const PUSH_EVENT = "grasp:push";
 
 function scopeKey(scope: FeedScope | null): string {
   if (!scope) return "";
@@ -41,6 +51,8 @@ export function useFeed(scope: FeedScope | null): FeedState {
   const [error, setError] = useState(false);
   const [hasMore, setHasMore] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
+  /** The latest first page, kept only while it has posts newer than the list (see below). */
+  const [fresh, setFresh] = useState<Post[] | null>(null);
 
   const reload = useCallback(async () => {
     const current = scopeFromKey(key);
@@ -58,6 +70,8 @@ export function useFeed(scope: FeedScope | null): FeedState {
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setPosts(null);
+    // A different feed: newer posts found for the old one don't apply.
+    setFresh(null);
     void reload();
   }, [reload]);
 
@@ -89,5 +103,60 @@ export function useFeed(scope: FeedScope | null): FeedState {
     setPosts((existing) => existing?.map((p) => (p.id === id ? { ...p, ...change } : p)) ?? existing);
   }, []);
 
-  return { posts, error, hasMore, loadingMore, loadMore, reload, remove, replace };
+  // ---------- live: look for newer posts ----------
+  const postsRef = useRef(posts);
+  useEffect(() => {
+    postsRef.current = posts;
+  }, [posts]);
+
+  useEffect(() => {
+    const current = scopeFromKey(key);
+    if (!current) return;
+    let cancelled = false;
+
+    const check = async () => {
+      const shown = postsRef.current;
+      if (!shown || document.visibilityState !== "visible") return;
+      try {
+        const page = await fetchFeed(createClient(), current);
+        if (cancelled) return;
+        const seen = new Set(shown.map((p) => p.id));
+        const newest = shown[0]?.createdAt ?? "";
+        const isNew = (p: Post) => !seen.has(p.id) && p.createdAt > newest;
+        setFresh(page.some(isNew) ? page : null);
+      } catch {
+        // Offline or a hiccup: try again next time.
+      }
+    };
+
+    const timer = setInterval(() => void check(), CHECK_EVERY_MS);
+    const onVisible = () => document.visibilityState === "visible" && void check();
+    const onSignal = () => void check();
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("online", onSignal);
+    window.addEventListener(PUSH_EVENT, onSignal);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("online", onSignal);
+      window.removeEventListener(PUSH_EVENT, onSignal);
+    };
+  }, [key]);
+
+  const newCount = useMemo(() => {
+    if (!fresh || !posts) return 0;
+    const seen = new Set(posts.map((p) => p.id));
+    const newest = posts[0]?.createdAt ?? "";
+    return fresh.filter((p) => !seen.has(p.id) && p.createdAt > newest).length;
+  }, [fresh, posts]);
+
+  const showNew = useCallback(() => {
+    if (!fresh) return;
+    setPosts(fresh);
+    setHasMore(fresh.length === FEED_PAGE_SIZE);
+    setFresh(null);
+  }, [fresh]);
+
+  return { posts, error, hasMore, loadingMore, loadMore, reload, remove, replace, newCount, showNew };
 }

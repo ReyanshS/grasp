@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { ArrowUp } from "lucide-react";
 import type { FeedState } from "@/hooks/useFeed";
 import type { Post } from "@/lib/feed";
 import { stopPlayback } from "@/lib/audio-manager";
@@ -29,6 +30,7 @@ export function FeedList({ feed, empty, linkAuthor = true, onBlocked }: FeedList
   const [retrying, setRetrying] = useState(false);
   const { posts, error, hasMore, loadingMore } = feed;
   const sentinel = useRef<HTMLDivElement>(null);
+  const top = useRef<HTMLDivElement>(null);
   const loadMore = useRef(feed.loadMore);
   useEffect(() => {
     loadMore.current = feed.loadMore;
@@ -75,6 +77,24 @@ export function FeedList({ feed, empty, linkAuthor = true, onBlocked }: FeedList
 
   return (
     <>
+      <div ref={top} className="scroll-mt-xl" />
+      {feed.newCount > 0 && (
+        <div className="flex justify-center px-base py-sm">
+          <button
+            type="button"
+            onClick={() => {
+              feed.showNew();
+              top.current?.scrollIntoView({ block: "start" });
+            }}
+            className="flex h-touch-min items-center"
+          >
+            <span className="flex h-[40px] items-center gap-sm rounded-full bg-ink px-base text-button-sm text-on-ink">
+              <ArrowUp aria-hidden size={22} strokeWidth={1.75} />
+              {feed.newCount === 1 ? "1 new post" : `${feed.newCount} new posts`}
+            </span>
+          </button>
+        </div>
+      )}
       <ul className="divide-y divide-hairline-soft">
         {posts.map((post) => (
           <FeedCard key={post.id} post={post} onOptions={setSelected} linkAuthor={linkAuthor} />

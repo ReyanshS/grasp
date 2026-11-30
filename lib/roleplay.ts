@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
 import type { EnglishLevel } from "@/lib/validation";
+import { notifyRoleplay } from "@/lib/push/client";
 
 type Client = SupabaseClient<Database>;
 export type RoleplayStatus = Database["public"]["Enums"]["roleplay_status"];
@@ -243,6 +244,7 @@ export async function inviteToRoleplay(
     p_ai_judge: aiJudge,
   });
   if (error) return { ok: false, reason: error.hint === "too_many" ? "too_many" : "failed" };
+  notifyRoleplay(data.id);
   return { ok: true, id: data.id };
 }
 
@@ -260,6 +262,8 @@ export async function fetchAiJudge(supabase: Client, roleplayId: string): Promis
 export async function respondToRoleplay(supabase: Client, id: string, accept: boolean): Promise<void> {
   const { error } = await supabase.rpc("respond_to_roleplay", { roleplay_id: id, accept });
   if (error) throw new Error("Could not answer the invite.");
+  // Accepted: the inviter speaks first, so it's now their turn.
+  if (accept) notifyRoleplay(id);
 }
 
 export async function endRoleplay(supabase: Client, id: string): Promise<void> {
